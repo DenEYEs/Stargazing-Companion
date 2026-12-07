@@ -24,7 +24,8 @@ h2{font-size:20px;margin:22px 0 10px}
 button,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px}
 button{cursor:pointer}button:hover{border-color:var(--dim)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.top>*{min-height:60px}
 .locbtn{flex:1 1 240px;text-align:left;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
 .locbtn small{color:var(--dim);font-size:13px}
 .banner{margin-top:12px;border-radius:16px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line)}
@@ -32,6 +33,11 @@ button{cursor:pointer}button:hover{border-color:var(--dim)}
 .banner>div:first-child{flex:1}.banner .big{font-size:clamp(38px,10vw,60px);font-weight:700;flex:none}
 .banner .v{font-family:Outfit,sans-serif;font-size:clamp(22px,5vw,30px);font-weight:700}
 .banner .sub{color:var(--dim);font-size:14px}
+.srcbtn{all:unset;box-sizing:border-box;cursor:pointer;color:var(--dim);font-size:14px;padding:4px 0;min-height:32px;display:inline-flex;align-items:center;flex-wrap:wrap}
+.srcbtn b{color:var(--ink);font-weight:600}.srcbtn u{text-underline-offset:3px}.srcbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.srcmenu{margin-top:6px;display:grid;gap:6px;max-width:440px}.srcmenu[hidden]{display:none}
+.srcmenu button{text-align:left;display:flex;flex-direction:column;line-height:1.25;padding:8px 12px}.srcmenu button small{color:var(--dim);font-size:13px}
+.srcmenu button[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .go{color:var(--go)}.maybe{color:var(--maybe)}.no{color:var(--no)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:flex-start;min-height:120px;border-top:4px solid var(--line)}
@@ -114,7 +120,7 @@ nav.tabs a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
     <div class="note" style="margin-top:6px">Don't know the Bortle? <a id="lpm" href="https://lightpollutionmap.app/" target="_blank" rel="noopener" style="color:inherit">Open this site on the light pollution map</a>, tap the spot, and type the Bortle value above.</div>
     <div id="favs"></div>
     <details><summary>Enter coordinates by hand</summary><form id="manual" class="controls"><input id="lat" inputmode="decimal" placeholder="Latitude, e.g. 50.55"><input id="lon" inputmode="decimal" placeholder="Longitude, e.g. 3.30"><button type="submit">Set</button></form></details>
-    <details><summary>How the numbers work</summary><p class="note">The night runs from astronomical dusk to dawn (sun 18° below the horizon). The night score mixes cloud cover (60%), moonlight (20%: how much of the dark window a lit Moon is up; in "Moon and planets" mode its weight goes to clouds), transparency (10%) and wind (10%). Past 60% average cloud the score is scaled down, reaching 0% at full overcast. Go is 70% and up, Maybe 45 to 69%. Each hour on the time bar gets the same score for that hour alone.<br><br><b>Seeing</b> is an estimate on a 1 to 5 scale (5 is steadiest) from jet-stream wind at 250 hPa and ground wind. It is not a measured arcsecond value. <b>Transparency</b> (1 to 5) comes from humidity, visibility and aerosols (dust and haze). <b>Bortle</b> is entered by you: no free live light-pollution feed can be read from a page. Weather and aerosols from <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>; Sun and Moon computed in the page, good to a minute or two.</p></details>
+    <details><summary>How the numbers work</summary><p class="note">The night runs from astronomical dusk to dawn (sun 18° below the horizon). The night score mixes cloud cover (60%), moonlight (20%: how much of the dark window a lit Moon is up; in "Moon and planets" mode its weight goes to clouds), transparency (10%) and wind (10%). Past 60% average cloud the score is scaled down, reaching 0% at full overcast. Go is 70% and up, Maybe 45 to 69%. Each hour on the time bar gets the same score for that hour alone.<br><br><b>Seeing</b> is an estimate on a 1 to 5 scale (5 is steadiest) from jet-stream wind at 250 hPa and ground wind. It is not a measured arcsecond value. <b>Transparency</b> (1 to 5) comes from humidity, visibility and aerosols (dust and haze). <b>Bortle</b> is entered by you: no free live light-pollution feed can be read from a page. Weather comes from the data source you pick under the verdict (Best match blends the sharpest models for your spot; when models disagree about clouds, tonight is a gamble). Hours a model doesn't cover are left out, and values it doesn't provide show as n/a. Weather and aerosols from <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>; Sun and Moon computed in the page, good to a minute or two.</p></details>
   </section>
 
   <section class="view" id="v-nights" hidden>
@@ -469,6 +475,12 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('astro.'+k))}catc
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Default: Rumes, Belgium (village centre, approximate), Bortle 5.6 from Denis's own app.
 const DEFAULT={name:'Rumes, Wallonia, Belgium',lat:50.555,lon:3.304,bortle:5.6};
+// Weather model for the forecast. Ids are Open-Meteo's `models=` values; '' = Open-Meteo's own best-match blend.
+const SOURCES=[{id:'',name:'Best match',d:'Open-Meteo picks the sharpest model for your spot (default)'},
+  {id:'ecmwf_ifs025',name:'ECMWF',d:'European centre, most accurate for the coming days'},
+  {id:'icon_seamless',name:'ICON',d:'German weather service, fine detail around Belgium (about 7 days)'},
+  {id:'gfs_seamless',name:'GFS',d:'US weather service, global, updated 4 times a day'}];
+let src=SOURCES.find(x=>x.id===store.get('src'))||SOURCES[0],srcOpen=false;
 let loc=store.get('loc')||DEFAULT,favs=store.get('favs')||[],data=null,aq=null,target=store.get('target')||'deep',sel=null,nights=[],open=new Set();
 $('target').value=target;
 if(store.get('red')){document.documentElement.classList.add('red');$('red').setAttribute('aria-pressed','true')}
@@ -486,25 +498,33 @@ $('fav').onclick=()=>{const i=favs.findIndex(f=>f.lat===loc.lat&&f.lon===loc.lon
 async function load(){
   showLoc();$('status').textContent='';
   const hv='cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,relative_humidity_2m,wind_speed_10m,temperature_2m,dew_point_2m,precipitation_probability,wind_speed_250hPa';
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=${hv}&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=9`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=${hv}&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=9${src.id?'&models='+src.id:''}`;
   const ua=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&hourly=aerosol_optical_depth&timeformat=unixtime&past_days=1&forecast_days=5`;
   fetch(ua).then(r=>r.ok?r.json():null).then(j=>{if(j?.hourly){aq=new Map(j.hourly.time.map((t,i)=>[t*1000,j.hourly.aerosol_optical_depth[i]]));if(data)render()}}).catch(()=>{});
-  try{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);data=await r.json();render()}
-  catch(err){$('banner').className='banner no';$('banner').innerHTML=`<div><div class="v">Couldn't load the forecast</div><div class="sub">${esc(err.message)}. Check your connection and reload.</div></div>`}
+  const want=src.id;
+  try{const r=await fetch(u);if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).reason||m}catch{}throw new Error(m)}const j=await r.json();if(want!==src.id)return;data=normalise(j,want);render()}
+  catch(err){if(want!==src.id)return;$('banner').className='banner no';$('banner').innerHTML=`<div><div class="v">Couldn't load the forecast</div><div class="sub">${esc(err.message)}. Check your connection and reload, or try another data source.</div>${srcHtml()}</div>`;wireSrc()}
 }
+// With one model picked, Open-Meteo may suffix variable names (cloud_cover_icon_seamless): strip that so the rest of the page reads plain names.
+function normalise(j,m){if(m&&j.hourly){const suf='_'+m;for(const k of Object.keys(j.hourly))if(k.endsWith(suf)){const b=k.slice(0,-suf.length);if(!(b in j.hourly))j.hourly[b]=j.hourly[k]}}return j}
+function srcHtml(){return `<button type="button" class="srcbtn" id="srcbtn" aria-expanded="${srcOpen}" aria-controls="srcmenu">Data source:&nbsp;<b>${esc(src.name)}</b>.&nbsp;<u>Tap to change.</u></button>
+  <div class="srcmenu" id="srcmenu" role="radiogroup" aria-label="Forecast data source"${srcOpen?'':' hidden'}>${SOURCES.map((x,k)=>`<button type="button" role="radio" aria-checked="${x===src}" data-k="${k}"><span>${esc(x.name)}</span><small>${esc(x.d)}</small></button>`).join('')}</div>`}
+function wireSrc(){const b=$('srcbtn');if(!b)return;b.onclick=()=>{srcOpen=!srcOpen;b.setAttribute('aria-expanded',srcOpen);$('srcmenu').hidden=!srcOpen};
+  $('srcmenu').querySelectorAll('button').forEach(o=>o.onclick=()=>{const x=SOURCES[+o.dataset.k];srcOpen=false;if(x===src){$('srcmenu').hidden=true;b.setAttribute('aria-expanded',false);return}src=x;store.set('src',x.id);sel=null;data=null;
+    $('banner').className='banner';$('banner').innerHTML=`<div><div class="v">Loading forecast…</div><div class="sub">Switching to ${esc(x.name)}</div>${srcHtml()}</div>`;wireSrc();load()})}
 const v=(k,i,d)=>data.hourly[k]?.[i]??d;
 function seeing(i){const j=v('wind_speed_250hPa',i,null),w=v('wind_speed_10m',i,0);if(j==null)return null;let s=j<60?5:j<90?4:j<130?3:j<180?2:1;if(w>25)s--;if(w>40)s--;return Math.max(1,s)}
-function transp(t,i){const h=v('relative_humidity_2m',i,80),vis=v('visibility',i,20000),a=aq?.get(t);let s=h<60?5:h<75?4:h<85?3:h<93?2:1;if(vis<10000)s=Math.min(s,vis<4000?1:2);if(a!=null)s=Math.min(s,a<0.1?5:a<0.2?4:a<0.3?3:a<0.5?2:1);return s}
-function hourScore(t,i,n,il){const cS=100-v('cloud_cover',i,100),m=n.moonAlt(t+18e5)>0?il.fraction:0,tS=transp(t,i)*20,w=v('wind_speed_10m',i,0),wS=w<=15?100:Math.max(30,100-(w-15)*2.8);
+function transp(t,i){const a=aq?.get(t);if(v('relative_humidity_2m',i,null)==null&&a==null)return null;const h=v('relative_humidity_2m',i,80),vis=v('visibility',i,20000);let s=h<60?5:h<75?4:h<85?3:h<93?2:1;if(vis<10000)s=Math.min(s,vis<4000?1:2);if(a!=null)s=Math.min(s,a<0.1?5:a<0.2?4:a<0.3?3:a<0.5?2:1);return s}
+function hourScore(t,i,n,il){const cS=100-v('cloud_cover',i,100),m=n.moonAlt(t+18e5)>0?il.fraction:0,tS=(transp(t,i)??3)*20,w=v('wind_speed_10m',i,0),wS=w<=15?100:Math.max(30,100-(w-15)*2.8);
   let s=target==='planets'?0.8*cS+0.1*tS+0.1*wS:0.6*cS+20*(1-m)+0.1*tS+0.1*wS;s*=Math.min(1,cS/40);if(v('precipitation_probability',i,0)>50)s=Math.min(s,20);return Math.round(s)}
 function moonSvg(fr,ph,lat,size=48){const r=size/2-2,k=fr,waxing=ph<.5,flip=(lat<0)!==!waxing,rx=r*Math.abs(1-2*k),o=flip?0:1,i=k<.5?(flip?1:0):(flip?0:1);
   return `<svg width="${size}" height="${size}" viewBox="${-size/2} ${-size/2} ${size} ${size}" aria-hidden="true"><circle r="${r}" fill="var(--dusk)"/><path d="M0,${-r}A${r},${r} 0 0 ${o} 0,${r}A${rx},${r} 0 0 ${i} 0,${-r}Z" fill="var(--moon)"/></svg>`}
 function analyse(n){const H=data.hourly,il=moonIllum(n.dark?(n.dark[0]+n.dark[1])/2:n.span[0]);
-  const all=H.time.map((t,i)=>({t:t*1000,i})).filter(h=>h.t>=Math.floor(n.span[0]/36e5)*36e5&&h.t<n.span[1]);
+  const all=H.time.map((t,i)=>({t:t*1000,i})).filter(h=>h.t>=Math.floor(n.span[0]/36e5)*36e5&&h.t<n.span[1]&&data.hourly.cloud_cover?.[h.i]!=null);
   all.forEach(h=>{h.score=hourScore(h.t,h.i,n,il);h.dark=n.dark&&h.t+36e5>n.dark[0]&&h.t<n.dark[1]});
   const hrs=all.filter(h=>h.dark);if(!hrs.length)return{score:null,il,all,hrs};
   const avg=f=>hrs.reduce((a,h)=>a+f(h),0)/hrs.length;
-  const cloud=avg(h=>v('cloud_cover',h.i,100)),moonB=avg(h=>n.moonAlt(h.t+18e5)>0?il.fraction:0),tr=avg(h=>transp(h.t,h.i)),wind=avg(h=>v('wind_speed_10m',h.i,0));
+  const cloud=avg(h=>v('cloud_cover',h.i,100)),moonB=avg(h=>n.moonAlt(h.t+18e5)>0?il.fraction:0),tr=avg(h=>transp(h.t,h.i)??3),wind=avg(h=>v('wind_speed_10m',h.i,0));
   const wS=wind<=15?100:Math.max(30,100-(wind-15)*2.8);
   let score=target==='planets'?0.8*(100-cloud)+0.1*tr*20+0.1*wS:0.6*(100-cloud)+20*(1-moonB)+0.1*tr*20+0.1*wS;
   score*=Math.min(1,(100-cloud)/40);if(n.kind==='naut')score*=0.85;
@@ -552,19 +572,19 @@ function renderTonight(now){const n=nights[0],a=n.a,[vt,vc]=verdict(a.score);
   const nowH=a.all.find(h=>now>=h.t&&now<h.t+36e5);if(sel==null||!a.all.some(h=>h.t===sel))sel=(nowH||a.hrs[0]||a.all[0]).t;
   const h=a.all.find(x=>x.t===sel),i=h.i,ht=verdict(h.score);
   $('banner').className='banner '+vc;
-  $('banner').innerHTML=`<div><div class="v ${vc}">${a.score==null?vt:vc==='go'?'Good to stargaze':vc==='maybe'?'Maybe worth a look':'Not good to stargaze'}</div><div class="sub">${esc(fmt.day.format(new Date(n.date)))} night · dark ${n.dark?tfmt(n.dark[0])+'–'+tfmt(n.dark[1]):'never fully'}${a.best?` · best ${tfmt(a.best.a)}–${tfmt(a.best.b)}`:''}</div></div><div class="big ${vc}">${a.score??'—'}${a.score!=null?'%':''}</div>`;
+  $('banner').innerHTML=`<div><div class="v ${vc}">${a.score==null?vt:vc==='go'?'Good to stargaze':vc==='maybe'?'Maybe worth a look':'Not good to stargaze'}</div><div class="sub">${esc(fmt.day.format(new Date(n.date)))} night · dark ${n.dark?tfmt(n.dark[0])+'–'+tfmt(n.dark[1]):'never fully'}${a.best?` · best ${tfmt(a.best.a)}–${tfmt(a.best.b)}`:''}</div>${srcHtml()}</div><div class="big ${vc}">${a.score??'—'}${a.score!=null?'%':''}</div>`;wireSrc();
   $('selnote').innerHTML=`Tiles show conditions at <b>${tfmt(sel)}</b>${nowH&&nowH.t===sel?' (now)':''}: <span class="${ht[1]}">${ht[0]}, ${h.score}%</span>. Tap the time bar to see another hour.`;
   const cc=v('cloud_cover',i,null),see=seeing(i),tr=transp(sel,i),vis=v('visibility',i,null),w=v('wind_speed_10m',i,null),t=v('temperature_2m',i,null),dp=v('dew_point_2m',i,null),pp=v('precipitation_probability',i,null),mUp=n.moonAlt(sel+18e5)>0;
   const q=(x,g,m)=>x==null?'':x>=g?'go':x>=m?'maybe':'no';
-  const tiles=[
-    ['Cloud cover',cc==null?'—':cc+'%',`low ${v('cloud_cover_low',i,'?')} · mid ${v('cloud_cover_mid',i,'?')} · high ${v('cloud_cover_high',i,'?')}`,q(cc==null?null:100-cc,70,40)],
-    ['Seeing',see==null?'—':see+'/5','estimate',q(see,4,3)],
-    ['Transparency',tr+'/5',aq?.get(sel)!=null?'aerosols: '+aq.get(sel).toFixed(2):'humidity: '+v('relative_humidity_2m',i,'?')+'%',q(tr,4,3)],
+  const NA='n/a';const tiles=[
+    ['Cloud cover',cc==null?NA:cc+'%',v('cloud_cover_low',i,null)==null?'layers n/a':`low ${v('cloud_cover_low',i,'?')} · mid ${v('cloud_cover_mid',i,'?')} · high ${v('cloud_cover_high',i,'?')}`,q(cc==null?null:100-cc,70,40)],
+    ['Seeing',see==null?NA:see+'/5','estimate',q(see,4,3)],
+    ['Transparency',tr==null?'n/a':tr+'/5',aq?.get(sel)!=null?'aerosols: '+aq.get(sel).toFixed(2):'humidity: '+v('relative_humidity_2m',i,'?')+'%',q(tr,4,3)],
     ['Moon',`${Math.round(a.il.fraction*100)}%`,`${mUp?'up':'down'} · ${moonLine(n)}`,target==='planets'?'go':(!mUp||a.il.fraction<.25)?'go':a.il.fraction<.6?'maybe':'no',moonSvg(a.il.fraction,a.il.phase,loc.lat,30)],
-    ['Visibility',vis==null?'—':Math.round(vis/1000)+' km','',q(vis,10000,5000)],
-    ['Wind',w==null?'—':Math.round(w)+' km/h','',q(w==null?null:-w,-15,-25)],
-    ['Temperature',t==null?'—':Math.round(t)+'°C',dp==null?'':`dew point ${Math.round(dp)}°C`,t!=null&&dp!=null&&t-dp<=2?'maybe':''],
-    ['Rain chance',pp==null?'—':pp+'%','',q(pp==null?null:-pp,-20,-50)],
+    ['Visibility',vis==null?NA:Math.round(vis/1000)+' km','',q(vis,10000,5000)],
+    ['Wind',w==null?NA:Math.round(w)+' km/h','',q(w==null?null:-w,-15,-25)],
+    ['Temperature',t==null?NA:Math.round(t)+'°C',dp==null?'':`dew point ${Math.round(dp)}°C`,t!=null&&dp!=null&&t-dp<=2?'maybe':''],
+    ['Rain chance',pp==null?NA:pp+'%','',q(pp==null?null:-pp,-20,-50)],
     ['Sun',`${tfmt(n.sunset)}`,`sets · rises ${tfmt(n.sunrise)}`,'']];
   $('tiles').innerHTML=tiles.map(([k,val,s,c,ic])=>`<div class="tile ${c}"><b>${k}</b><i class="gl" aria-hidden="true">${c==='go'?'✓':c==='maybe'?'≈':c==='no'?'✕':'&nbsp;'}</i><div class="val">${ic||''}${ic?' ':''}${val}</div><small>${esc(s)}</small></div>`).join('');
   const span=a.all[a.all.length-1].t+36e5-a.all[0].t,nowPct=(now-a.all[0].t)/span*100;
@@ -572,9 +592,10 @@ function renderTonight(now){const n=nights[0],a=n.a,[vt,vc]=verdict(a.score);
   $('bar').querySelectorAll('.hr').forEach(b=>b.onclick=()=>{sel=+b.dataset.t;renderTonight(Date.now())});
   const chips=[];if(t!=null&&dp!=null&&t-dp<=2)chips.push('Dew risk: bring a dew heater');if(a.wind>25)chips.push('Windy night: shaky views');if(n.kind==='naut')chips.push('No full astronomical darkness');
   $('chips').innerHTML=chips.map(c=>`<span class="chip">${c}</span>`).join('')}
+const rn=(x,u='')=>x==null?'n/a':Math.round(x)+u;
 function renderNights(){
   $('nightList').innerHTML=nights.map((n,k)=>{const a=n.a,[vt,vc]=verdict(a.score);const isOpen=open.has(n.date);
-    const rows=a.hrs.map(h=>{const i=h.i,cc=v('cloud_cover',i,null);return `<tr><td>${tfmt(h.t)}</td><td class="${cls(h.score)}">${h.score}%</td><td class="${cc==null?'':cc<=30?'go':cc<=60?'maybe':'no'}">${cc??'—'}%</td><td>${n.moonAlt(h.t+18e5)>0?Math.round(a.il.fraction*100)+'%':'–'}</td><td>${seeing(i)??'—'}</td><td>${transp(h.t,i)}</td><td>${Math.round(v('wind_speed_10m',i,0))}</td><td>${v('precipitation_probability',i,'—')}%</td><td>${Math.round(v('temperature_2m',i,0))}°</td><td>${Math.round(v('dew_point_2m',i,0))}°</td></tr>`}).join('');
+    const rows=a.hrs.map(h=>{const i=h.i,cc=v('cloud_cover',i,null);return `<tr><td>${tfmt(h.t)}</td><td class="${cls(h.score)}">${h.score}%</td><td class="${cc==null?'':cc<=30?'go':cc<=60?'maybe':'no'}">${cc??'—'}%</td><td>${n.moonAlt(h.t+18e5)>0?Math.round(a.il.fraction*100)+'%':'–'}</td><td>${seeing(i)??'n/a'}</td><td>${transp(h.t,i)??'n/a'}</td><td>${rn(v('wind_speed_10m',i,null))}</td><td>${rn(v('precipitation_probability',i,null),'%')}</td><td>${rn(v('temperature_2m',i,null),'°')}</td><td>${rn(v('dew_point_2m',i,null),'°')}</td></tr>`}).join('');
     return `<div class="night"><button type="button" aria-expanded="${isOpen}" data-d="${n.date}"><div class="d">${k===0?'Tonight · ':''}${esc(fmt.day.format(new Date(n.date)))}<small>${n.dark?'Dark '+tfmt(n.dark[0])+'–'+tfmt(n.dark[1]):'No full darkness'} · moon ${Math.round(a.il.fraction*100)}%, ${moonLine(n).toLowerCase()}${a.best?'<br>Best '+tfmt(a.best.a)+'–'+tfmt(a.best.b):''}</small></div>${moonSvg(a.il.fraction,a.il.phase,loc.lat,40)}<div class="s ${vc}">${a.score??'—'}${a.score!=null?'%':''}<small>${vt}</small></div></button>
     <div class="body">${strip(n,true,false)}${isOpen?`<div class="scroll"><table><thead><tr><th>Time</th><th>Score</th><th>Cloud</th><th>Moon</th><th>Seeing</th><th>Transp.</th><th>Wind</th><th>Rain</th><th>Temp</th><th>Dew</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}</div></div>`}).join('');
   $('nightList').querySelectorAll('.night>button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;open.has(d)?open.delete(d):open.add(d);renderNights()})}
