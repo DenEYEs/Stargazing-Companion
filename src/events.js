@@ -21,20 +21,21 @@ function nightSamples(n,lat,lon){const obs=new Astronomy.Observer(lat,lon,0),out
   for(let t=n.span[0];t<=n.span[1];t+=12e5){if(sunAlt(t,lat,lon)>-6)continue;const d=new Date(t),s={t,b:{}};
     for(const b of [...PLANETS,'Moon']){const eq=Astronomy.Equator(b,d,obs,true,true),hz=Astronomy.Horizon(d,obs,eq.ra,eq.dec,'normal');s.b[b]={vec:eq.vec,alt:hz.altitude,az:hz.azimuth}}
     out.push(s)}return out}
-const dir=az=>['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(az/45)%8];
+// compass point index 0-7 (N, NE, E, ...); the words come from the language file
+const dir=az=>Math.round(az/45)%8;
 function nightEvents(n,lat,lon){if(!n.samples)n.samples=nightSamples(n,lat,lon);const S=n.samples,ev=[];
   // close pairs: planet-planet within 3 deg, Moon-planet within 6 deg, both at least 8 deg up
   const pairs=[];for(let i=0;i<PLANETS.length;i++){for(let j=i+1;j<PLANETS.length;j++)pairs.push([PLANETS[i],PLANETS[j],3]);pairs.push(['Moon',PLANETS[i],6])}
   for(const [a,b,lim] of pairs){let best=null;for(const s of S){const A=s.b[a],B=s.b[b];if(A.alt<8||B.alt<8)continue;const sep=Astronomy.AngleBetween(A.vec,B.vec);if(sep<=lim&&(!best||sep<best.sep))best={sep,t:s.t,alt:Math.min(A.alt,B.alt),az:B.az}}
-    if(best)ev.push({kind:a==='Moon'?'Moon':'Conjunction',key:a+b,sep:best.sep,t:best.t,text:`${a} ${best.sep.toFixed(1)}° from ${b}`,where:`${dir(best.az)}, ${Math.round(best.alt)}° high`})}
+    if(best)ev.push({kind:a==='Moon'?'Moon':'Conjunction',key:a+b,a,b,sep:best.sep,t:best.t,dir:dir(best.az),alt:Math.round(best.alt)})}
   return ev}
 function planetsUp(n,lat,lon){if(!n.samples)n.samples=nightSamples(n,lat,lon);const out=[];
   for(const p of PLANETS){let best=null,first=null,last=null;for(const s of n.samples){const A=s.b[p];if(A.alt>=10){first??=s.t;last=s.t;if(!best||A.alt>best.alt)best={alt:A.alt,t:s.t,az:A.az}}}
     if(best){const mag=Astronomy.Illumination(p,new Date(best.t)).mag;out.push({p,best,first,last,mag})}}
   return out}
 function eclipsesBetween(t0,t1,lat,lon){const out=[],obs=new Astronomy.Observer(lat,lon,0);
-  let le=Astronomy.SearchLunarEclipse(new Date(t0));while(le.peak.date.getTime()<t1){const t=le.peak.date.getTime();if(moonAlt(t,lat,lon)>0)out.push({t,text:`${le.kind[0].toUpperCase()+le.kind.slice(1)} lunar eclipse`});le=Astronomy.NextLunarEclipse(le.peak)}
-  let se=Astronomy.SearchLocalSolarEclipse(new Date(t0),obs);while(se.peak.time.date.getTime()<t1){if(se.peak.altitude>0)out.push({t:se.peak.time.date.getTime(),text:`${se.kind[0].toUpperCase()+se.kind.slice(1)} solar eclipse (use a proper solar filter)`});se=Astronomy.NextLocalSolarEclipse(se.peak.time,obs)}
+  let le=Astronomy.SearchLunarEclipse(new Date(t0));while(le.peak.date.getTime()<t1){const t=le.peak.date.getTime();if(moonAlt(t,lat,lon)>0)out.push({t,body:'lunar',kind:le.kind});le=Astronomy.NextLunarEclipse(le.peak)}
+  let se=Astronomy.SearchLocalSolarEclipse(new Date(t0),obs);while(se.peak.time.date.getTime()<t1){if(se.peak.altitude>0)out.push({t:se.peak.time.date.getTime(),body:'solar',kind:se.kind});se=Astronomy.NextLocalSolarEclipse(se.peak.time,obs)}
   return out}
 function nextEclipses(t0,lat,lon){const obs=new Astronomy.Observer(lat,lon,0),r={};
   let le=Astronomy.SearchLunarEclipse(new Date(t0));for(let k=0;k<12&&!r.lunar;k++){const t=le.peak.date.getTime();if(moonAlt(t,lat,lon)>0)r.lunar={t,kind:le.kind};le=Astronomy.NextLunarEclipse(le.peak)}

@@ -5,7 +5,7 @@
 // - Weather (Open-Meteo) and everything else: not touched, always live.
 // build.py rewrites VERSION from a hash of index.html, so every rebuild
 // installs a fresh worker and clears the old saved files.
-const VERSION = '9d2ff10ce5';
+const VERSION = '627bb65656';
 const CACHE = 'stargazing-' + VERSION;
 const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
