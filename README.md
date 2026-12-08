@@ -15,6 +15,7 @@ Weather data comes from [Open-Meteo](https://open-meteo.com/) (free, no account)
 | `index.html` | The whole app in one file. This is what the website shows. |
 | `src/v2.template.html` | The page layout and main code, with placeholders. |
 | `src/astro.js`, `src/events.js`, `src/sky_render.js` | Sky maths, special events, and drawing. |
+| `src/i18n.js` | Every word the app shows, in English, French and Spanish. The Language tile picks one. |
 | `src/lib/astronomy.browser.min.js` | The Astronomy Engine library (v2.1.19). |
 | `build.py` | Joins the pieces in `src/` into `index.html` and stamps a new version into `sw.js`. |
 | `manifest.webmanifest`, `icons/` | Lets phones install the site as an app (name, colours, home-screen icons). |

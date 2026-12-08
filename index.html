@@ -32,6 +32,11 @@ button{cursor:pointer}button:hover{border-color:var(--dim)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .top{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 .top>*{min-height:60px}
+.ctrl{flex:1 1 330px;display:flex;gap:8px;align-items:stretch}.ctrl>*{min-height:60px}#target{flex:1 1 0;min-width:140px;padding:8px 6px 8px 12px}#red{flex:0 1 auto;white-space:normal;line-height:1.15;padding:8px 12px}
+/* Language tile: looks like the Red light button; the real dropdown sits invisibly on top so the list shows full names */
+.langtile{position:relative;flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer}
+.langtile:hover{border-color:var(--dim)}.langtile::after{content:"";width:7px;height:7px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-2px) rotate(45deg)}
+.langtile select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0}.langtile:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .locbtn{flex:1 1 240px;text-align:left;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
 .locbtn small{color:var(--dim);font-size:13px}
 .banner{margin-top:12px;border-radius:16px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line)}
@@ -105,38 +110,41 @@ nav.tabs a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 <body>
 <div class="wrap">
   <div class="top">
-    <button class="locbtn" id="locbtn" type="button"><span id="where">Loading…</span><small id="bortle">Light pollution: not set</small></button>
-    <select id="target" aria-label="What are you observing?"><option value="deep">Deep sky</option><option value="planets">Moon and planets</option></select>
-    <button id="red" type="button" aria-pressed="false">Red light</button>
+    <button class="locbtn" id="locbtn" type="button"><span id="where" data-i="loading">Loading…</span><small id="bortle">Light pollution: not set</small></button>
+    <div class="ctrl">
+    <select id="target" data-ia="targetAria" aria-label="What are you observing?"><option value="deep" data-i="deep">Deep sky</option><option value="planets" data-i="planets">Moon and planets</option></select>
+    <button id="red" type="button" aria-pressed="false" data-i="red">Red light</button>
+    <label class="langtile"><span id="langcode" aria-hidden="true">EN</span><select id="lang" data-ia="langAria" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select></label>
+    </div>
   </div>
 
   <section class="view" id="v-tonight">
-    <div id="banner" class="banner"><div><div class="v">Loading forecast…</div></div></div>
+    <div id="banner" class="banner"><div><div class="v" data-i="loadingForecast">Loading forecast…</div></div></div>
     <div id="skyT"></div>
     <div class="tiles" id="tiles"></div>
     <div class="selnote" id="selnote"></div>
     <div class="bar" id="bar"></div>
-    <div class="legend"><span><i class="lg" style="background:var(--go)"></i>✓ Go</span><span><i class="lm" style="background:var(--maybe)"></i>≈ Maybe</span><span><i class="ln" style="background:var(--no)"></i>✕ No-go</span><span><i style="background:var(--cloud)"></i>Cloud (bar height)</span><span><i style="background:var(--moon);border-radius:50%"></i>Moon up</span></div>
+    <div class="legend"><span><i class="lg" style="background:var(--go)"></i><span data-i="lgGo">✓ Go</span></span><span><i class="lm" style="background:var(--maybe)"></i><span data-i="lgMaybe">≈ Maybe</span></span><span><i class="ln" style="background:var(--no)"></i><span data-i="lgNo">✕ No-go</span></span><span><i style="background:var(--cloud)"></i><span data-i="lgCloud">Cloud (bar height)</span></span><span><i style="background:var(--moon);border-radius:50%"></i><span data-i="lgMoon">Moon up</span></span></div>
     <div id="chips"></div>
 
-    <h2 id="loc">Location</h2>
-    <form id="search" class="controls"><input id="q" placeholder="Search a town or observing site" autocomplete="off"><button type="submit">Search</button><button type="button" id="geo">Use my location</button></form>
+    <h2 id="loc" data-i="location">Location</h2>
+    <form id="search" class="controls"><input id="q" data-ip="searchPh" placeholder="Search a town or observing site" autocomplete="off"><button type="submit" data-i="search">Search</button><button type="button" id="geo" data-i="useLoc">Use my location</button></form>
     <div id="results"></div><div id="status"></div>
-    <div class="controls" style="margin-top:6px"><label for="bortleIn" style="font-size:14px;color:var(--dim)">Bortle for this site</label><input id="bortleIn" inputmode="decimal" placeholder="e.g. 5.6" style="flex:0 1 110px"><button type="button" id="fav">☆ Save this site</button></div>
-    <div class="note" style="margin-top:6px">Don't know the Bortle? <a id="lpm" href="https://lightpollutionmap.app/" target="_blank" rel="noopener" style="color:inherit">Open this site on the light pollution map</a>, tap the spot, and type the Bortle value above.</div>
+    <div class="controls" style="margin-top:6px"><label for="bortleIn" data-i="bortleFor" style="font-size:14px;color:var(--dim)">Bortle for this site</label><input id="bortleIn" inputmode="decimal" data-ip="bortlePh" placeholder="e.g. 5.6" style="flex:0 1 110px"><button type="button" id="fav">☆ Save this site</button></div>
+    <div class="note" id="lpmNote" style="margin-top:6px">Don't know the Bortle? <a id="lpm" href="https://lightpollutionmap.app/" target="_blank" rel="noopener" style="color:inherit">Open this site on the light pollution map</a>, tap the spot, and type the Bortle value above.</div>
     <div id="favs"></div>
-    <details><summary>Enter coordinates by hand</summary><form id="manual" class="controls"><input id="lat" inputmode="decimal" placeholder="Latitude, e.g. 50.55"><input id="lon" inputmode="decimal" placeholder="Longitude, e.g. 3.30"><button type="submit">Set</button></form></details>
-    <details><summary>How the numbers work</summary><p class="note">The night runs from astronomical dusk to dawn (sun 18° below the horizon). The night score mixes cloud cover (60%), moonlight (20%: how much of the dark window a lit Moon is up; in "Moon and planets" mode its weight goes to clouds), transparency (10%) and wind (10%). Past 60% average cloud the score is scaled down, reaching 0% at full overcast. Go is 70% and up, Maybe 45 to 69%. Each hour on the time bar gets the same score for that hour alone.<br><br><b>Seeing</b> is an estimate on a 1 to 5 scale (5 is steadiest) from jet-stream wind at 250 hPa and ground wind. It is not a measured arcsecond value. <b>Transparency</b> (1 to 5) comes from humidity, visibility and aerosols (dust and haze). <b>Bortle</b> is entered by you: no free live light-pollution feed can be read from a page. Weather comes from the data source you pick under the verdict (Best match blends the sharpest models for your spot; when models disagree about clouds, tonight is a gamble). Hours a model doesn't cover are left out, and values it doesn't provide show as n/a. Weather and aerosols from <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>; Sun and Moon computed in the page, good to a minute or two.</p></details>
+    <details><summary data-i="manual">Enter coordinates by hand</summary><form id="manual" class="controls"><input id="lat" inputmode="decimal" data-ip="latPh" placeholder="Latitude, e.g. 50.55"><input id="lon" inputmode="decimal" data-ip="lonPh" placeholder="Longitude, e.g. 3.30"><button type="submit" data-i="set">Set</button></form></details>
+    <details><summary data-i="howTitle">How the numbers work</summary><p class="note" data-ih="how">The night runs from astronomical dusk to dawn (sun 18° below the horizon). The night score mixes cloud cover (60%), moonlight (20%: how much of the dark window a lit Moon is up; in "Moon and planets" mode its weight goes to clouds), transparency (10%) and wind (10%). Past 60% average cloud the score is scaled down, reaching 0% at full overcast. Go is 70% and up, Maybe 45 to 69%. Each hour on the time bar gets the same score for that hour alone.<br><br><b>Seeing</b> is an estimate on a 1 to 5 scale (5 is steadiest) from jet-stream wind at 250 hPa and ground wind. It is not a measured arcsecond value. <b>Transparency</b> (1 to 5) comes from humidity, visibility and aerosols (dust and haze). <b>Bortle</b> is entered by you: no free live light-pollution feed can be read from a page. Weather comes from the data source you pick under the verdict (Best match blends the sharpest models for your spot; when models disagree about clouds, tonight is a gamble). Hours a model doesn't cover are left out, and values it doesn't provide show as n/a. Weather and aerosols from <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>; Sun and Moon computed in the page, good to a minute or two.</p></details>
   </section>
 
   <section class="view" id="v-nights" hidden>
     <div id="skyN"></div>
-    <h2>Next nights</h2>
+    <h2 data-i="nextNights">Next nights</h2>
     <div id="nightList"></div>
-    <p class="note">Tap a night to see it hour by hour. Dark hours only.</p>
+    <p class="note" data-i="nightsNote">Tap a night to see it hour by hour. Dark hours only.</p>
   </section>
 </div>
-<nav class="tabs"><a href="#tonight" id="t-tonight">Tonight</a><a href="#nights" id="t-nights">Next nights</a></nav>
+<nav class="tabs"><a href="#tonight" id="t-tonight" data-i="tabTonight">Tonight</a><a href="#nights" id="t-nights" data-i="tabNights">Next nights</a></nav>
 <script>/*
  MIT
 
@@ -450,20 +458,21 @@ function nightSamples(n,lat,lon){const obs=new Astronomy.Observer(lat,lon,0),out
   for(let t=n.span[0];t<=n.span[1];t+=12e5){if(sunAlt(t,lat,lon)>-6)continue;const d=new Date(t),s={t,b:{}};
     for(const b of [...PLANETS,'Moon']){const eq=Astronomy.Equator(b,d,obs,true,true),hz=Astronomy.Horizon(d,obs,eq.ra,eq.dec,'normal');s.b[b]={vec:eq.vec,alt:hz.altitude,az:hz.azimuth}}
     out.push(s)}return out}
-const dir=az=>['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(az/45)%8];
+// compass point index 0-7 (N, NE, E, ...); the words come from the language file
+const dir=az=>Math.round(az/45)%8;
 function nightEvents(n,lat,lon){if(!n.samples)n.samples=nightSamples(n,lat,lon);const S=n.samples,ev=[];
   // close pairs: planet-planet within 3 deg, Moon-planet within 6 deg, both at least 8 deg up
   const pairs=[];for(let i=0;i<PLANETS.length;i++){for(let j=i+1;j<PLANETS.length;j++)pairs.push([PLANETS[i],PLANETS[j],3]);pairs.push(['Moon',PLANETS[i],6])}
   for(const [a,b,lim] of pairs){let best=null;for(const s of S){const A=s.b[a],B=s.b[b];if(A.alt<8||B.alt<8)continue;const sep=Astronomy.AngleBetween(A.vec,B.vec);if(sep<=lim&&(!best||sep<best.sep))best={sep,t:s.t,alt:Math.min(A.alt,B.alt),az:B.az}}
-    if(best)ev.push({kind:a==='Moon'?'Moon':'Conjunction',key:a+b,sep:best.sep,t:best.t,text:`${a} ${best.sep.toFixed(1)}° from ${b}`,where:`${dir(best.az)}, ${Math.round(best.alt)}° high`})}
+    if(best)ev.push({kind:a==='Moon'?'Moon':'Conjunction',key:a+b,a,b,sep:best.sep,t:best.t,dir:dir(best.az),alt:Math.round(best.alt)})}
   return ev}
 function planetsUp(n,lat,lon){if(!n.samples)n.samples=nightSamples(n,lat,lon);const out=[];
   for(const p of PLANETS){let best=null,first=null,last=null;for(const s of n.samples){const A=s.b[p];if(A.alt>=10){first??=s.t;last=s.t;if(!best||A.alt>best.alt)best={alt:A.alt,t:s.t,az:A.az}}}
     if(best){const mag=Astronomy.Illumination(p,new Date(best.t)).mag;out.push({p,best,first,last,mag})}}
   return out}
 function eclipsesBetween(t0,t1,lat,lon){const out=[],obs=new Astronomy.Observer(lat,lon,0);
-  let le=Astronomy.SearchLunarEclipse(new Date(t0));while(le.peak.date.getTime()<t1){const t=le.peak.date.getTime();if(moonAlt(t,lat,lon)>0)out.push({t,text:`${le.kind[0].toUpperCase()+le.kind.slice(1)} lunar eclipse`});le=Astronomy.NextLunarEclipse(le.peak)}
-  let se=Astronomy.SearchLocalSolarEclipse(new Date(t0),obs);while(se.peak.time.date.getTime()<t1){if(se.peak.altitude>0)out.push({t:se.peak.time.date.getTime(),text:`${se.kind[0].toUpperCase()+se.kind.slice(1)} solar eclipse (use a proper solar filter)`});se=Astronomy.NextLocalSolarEclipse(se.peak.time,obs)}
+  let le=Astronomy.SearchLunarEclipse(new Date(t0));while(le.peak.date.getTime()<t1){const t=le.peak.date.getTime();if(moonAlt(t,lat,lon)>0)out.push({t,body:'lunar',kind:le.kind});le=Astronomy.NextLunarEclipse(le.peak)}
+  let se=Astronomy.SearchLocalSolarEclipse(new Date(t0),obs);while(se.peak.time.date.getTime()<t1){if(se.peak.altitude>0)out.push({t:se.peak.time.date.getTime(),body:'solar',kind:se.kind});se=Astronomy.NextLocalSolarEclipse(se.peak.time,obs)}
   return out}
 function nextEclipses(t0,lat,lon){const obs=new Astronomy.Observer(lat,lon,0),r={};
   let le=Astronomy.SearchLunarEclipse(new Date(t0));for(let k=0;k<12&&!r.lunar;k++){const t=le.peak.date.getTime();if(moonAlt(t,lat,lon)>0)r.lunar={t,kind:le.kind};le=Astronomy.NextLunarEclipse(le.peak)}
@@ -474,21 +483,176 @@ function radiantBest(s,n,lat,lon){if(!n.dark)return null;const obs=new Astronomy
   for(let t=n.dark[0];t<=n.dark[1];t+=18e5){const hz=Astronomy.Horizon(new Date(t),obs,s.ra/15,s.de,'normal');if(!best||hz.altitude>best.alt)best={t,alt:hz.altitude}}return best}
 // ===== EVENTS END =====
 
+// ===== I18N START =====
+// Every word the app shows, in English, French and Spanish. Functions take the values to slot in.
+// To add a language: copy the `en` block, translate it, and add an <option> to #lang in the template.
+const I18N={
+en:{
+  locale:'en-GB',title:'Stargazing forecast',loading:'Loading…',
+  targetAria:'What are you observing?',deep:'Deep sky',planets:'Moon and planets',red:'Red light',langAria:'Language',
+  loadingForecast:'Loading forecast…',
+  lgGo:'✓ Go',lgMaybe:'≈ Maybe',lgNo:'✕ No-go',lgCloud:'Cloud (bar height)',lgMoon:'Moon up',
+  location:'Location',searchPh:'Search a town or observing site',search:'Search',useLoc:'Use my location',
+  bortleFor:'Bortle for this site',bortlePh:'e.g. 5.6',save:'☆ Save this site',saved:'★ Saved',
+  lpmNote:a=>`Don't know the Bortle? ${a('Open this site on the light pollution map')}, tap the spot, and type the Bortle value above.`,
+  manual:'Enter coordinates by hand',latPh:'Latitude, e.g. 50.55',lonPh:'Longitude, e.g. 3.30',set:'Set',
+  howTitle:'How the numbers work',
+  how:`The night runs from astronomical dusk to dawn (sun 18° below the horizon). The night score mixes cloud cover (60%), moonlight (20%: how much of the dark window a lit Moon is up; in "Moon and planets" mode its weight goes to clouds), transparency (10%) and wind (10%). Past 60% average cloud the score is scaled down, reaching 0% at full overcast. Go is 70% and up, Maybe 45 to 69%. Each hour on the time bar gets the same score for that hour alone.<br><br><b>Seeing</b> is an estimate on a 1 to 5 scale (5 is steadiest) from jet-stream wind at 250 hPa and ground wind. It is not a measured arcsecond value. <b>Transparency</b> (1 to 5) comes from humidity, visibility and aerosols (dust and haze). <b>Bortle</b> is entered by you: no free live light-pollution feed can be read from a page. Weather comes from the data source you pick under the verdict (Best match blends the sharpest models for your spot; when models disagree about clouds, tonight is a gamble). Hours a model doesn't cover are left out, and values it doesn't provide show as n/a. Weather and aerosols from <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>; Sun and Moon computed in the page, good to a minute or two.`,
+  nextNights:'Next nights',nightsNote:'Tap a night to see it hour by hour. Dark hours only.',tabTonight:'Tonight',tabNights:'Next nights',
+  lp:b=>`Light pollution: Bortle ${b}`,lpUnset:'Light pollution: tap to set Bortle',
+  loadFail:"Couldn't load the forecast",loadFailSub:m=>`${m}. Check your connection and reload, or try another data source.`,
+  dataSource:'Data source:',tapChange:'Tap to change.',sourceAria:'Forecast data source',switching:n=>`Switching to ${n}`,
+  srcBest:'Best match',srcBestD:'Open-Meteo picks the sharpest model for your spot (default)',
+  srcEcmwfD:'European centre, most accurate for the coming days',srcIconD:'German weather service, fine detail around Belgium (about 7 days)',srcGfsD:'US weather service, global, updated 4 times a day',
+  go:'Go',maybe:'Maybe',no:'No-go',noDark:'No real darkness',
+  bGo:'Good to stargaze',bMaybe:'Maybe worth a look',bNo:'Not good to stargaze',
+  nightOfDay:d=>`${d} night`,dark:(a,b)=>`dark ${a}–${b}`,darkNever:'dark never fully',best:(a,b)=>`best ${a}–${b}`,
+  selnote:(t,now,v)=>`Tiles show conditions at <b>${t}</b>${now?' (now)':''}: ${v}. Tap the time bar to see another hour.`,
+  now:'Now',na:'n/a',
+  tCloud:'Cloud cover',tSeeing:'Seeing',tTransp:'Transparency',tMoon:'Moon',tVis:'Visibility',tWind:'Wind',tTemp:'Temperature',tRain:'Rain chance',tSun:'Sun',
+  layers:(l,m,h)=>`low ${l} · mid ${m} · high ${h}`,layersNA:'layers n/a',estimate:'estimate',aerosols:x=>`aerosols: ${x}`,humidity:x=>`humidity: ${x}%`,
+  moonUp:'up',moonDown:'down',dewPoint:x=>`dew point ${x}°C`,sunSub:t=>`sets · rises ${t}`,
+  upAll:'Up all night',downAll:'Down all night',rises:t=>`rises ${t}`,sets:t=>`sets ${t}`,
+  barTitle:(t,s,c)=>`${t}: ${s}%, cloud ${c}%`,barAria:(t,s)=>`${t}, score ${s}%`,
+  chipDew:'Dew risk: bring a dew heater',chipWind:'Windy night: shaky views',chipNaut:'No full astronomical darkness',
+  tonightDot:'Tonight · ',darkCap:(a,b)=>`Dark ${a}–${b}`,noFullDark:'No full darkness',moonPct:(p,l)=>`moon ${p}%, ${l}`,bestCap:(a,b)=>`Best ${a}–${b}`,
+  th:['Time','Score','Cloud','Moon','Seeing','Transp.','Wind','Rain','Temp','Dew'],
+  searching:'Searching…',pick:'Pick one:',noPlaces:'No places found. Try a nearby town.',searchFail:m=>`Search failed: ${m}`,
+  noGeo:'Location is not available in this browser. Search instead.',asking:'Asking your browser for your location…',
+  myLoc:(a,b)=>`My location (${a}, ${b})`,geoFail:m=>`Location refused or unavailable (${m}). Search instead.`,
+  badCoords:'Latitude must be −90 to 90 and longitude −180 to 180.',
+  special:'Special events',tagEvents:'Events',noEventsT:'No special events tonight.',noEventsN:'No special events in the next nights.',
+  tagMeteors:'Meteors',tagMoon:'Moon',tagConj:'Conjunction',tagEcl:'Eclipse',
+  peakTonight:'<b>peak tonight</b>',peakOn:n=>`peak on the night of <b>${n}</b>`,pastPeak:d=>`past its peak (${d})`,peak:d=>`peak ${d}`,
+  shower:(n,w,z)=>`${n}: ${w}, up to ${z} per hour at the peak`,
+  radiant:(t,a)=>`Radiant highest around ${t} (${a}°). `,moonLit:p=>`Moon ${p}% lit`,washOut:', it will wash out the fainter ones',fewer:' Expect fewer meteors away from the peak.',
+  sep:(a,s,b)=>`${a} ${s}° from ${b}`,where:(d,h)=>`${d}, ${h}° high`,
+  dirs:['north','northeast','east','southeast','south','southwest','west','northwest'],
+  closest:(t,w)=>`Closest around ${t}, ${w}`,closestN:(d,t,w)=>`${d} night, closest around ${t}, ${w}`,peakAt:t=>`Peak ${t}`,peakAtN:(d,t)=>`${d}, peak ${t}`,
+  lunar:k=>({penumbral:'Penumbral lunar eclipse',partial:'Partial lunar eclipse',total:'Total lunar eclipse'})[k]||'Lunar eclipse',
+  solar:k=>(({partial:'Partial solar eclipse',annular:'Annular solar eclipse',total:'Total solar eclipse'})[k]||'Solar eclipse')+' (use a proper solar filter)',
+  bodies:{Mercury:'Mercury',Venus:'Venus',Mars:'Mars',Jupiter:'Jupiter',Saturn:'Saturn',Moon:'Moon'},
+  showers:{}},
+fr:{
+  locale:'fr-BE',title:'Prévisions d\'observation',loading:'Chargement…',
+  targetAria:'Qu\'observez-vous\u00a0?',deep:'Ciel profond',planets:'Lune et planètes',red:'Lumière rouge',langAria:'Langue',
+  loadingForecast:'Chargement des prévisions…',
+  lgGo:'✓ Favorable',lgMaybe:'≈ Mitigé',lgNo:'✕ Défavorable',lgCloud:'Nuages (hauteur de la barre)',lgMoon:'Lune levée',
+  location:'Lieu',searchPh:'Chercher une ville ou un site d\'observation',search:'Chercher',useLoc:'Ma position',
+  bortleFor:'Bortle de ce site',bortlePh:'ex. 5,6',save:'☆ Enregistrer ce site',saved:'★ Enregistré',
+  lpmNote:a=>`Vous ne connaissez pas le Bortle\u00a0? ${a('Ouvrez ce site sur la carte de pollution lumineuse')}, touchez l'endroit et tapez la valeur Bortle ci-dessus.`,
+  manual:'Saisir les coordonnées à la main',latPh:'Latitude, ex. 50,55',lonPh:'Longitude, ex. 3,30',set:'Valider',
+  howTitle:'Comment les chiffres sont calculés',
+  how:`La nuit va du crépuscule astronomique à l'aube (Soleil à 18° sous l'horizon). Le score de la nuit combine la couverture nuageuse (60\u00a0%), la lumière de la Lune (20\u00a0%\u00a0: la part de la nuit noire où une Lune éclairée est levée ; en mode « Lune et planètes », ce poids passe aux nuages), la transparence (10\u00a0%) et le vent (10\u00a0%). Au-delà de 60\u00a0% de nuages en moyenne, le score est réduit, jusqu'à 0\u00a0% par ciel couvert. Favorable à partir de 70\u00a0%, Mitigé de 45 à 69\u00a0%. Chaque heure de la barre horaire reçoit le même calcul pour cette heure seule.<br><br>Le <b>seeing</b> (turbulence) est une estimation de 1 à 5 (5 = le plus stable) tirée du vent du courant-jet à 250 hPa et du vent au sol. Ce n'est pas une mesure en secondes d'arc. La <b>transparence</b> (1 à 5) dépend de l'humidité, de la visibilité et des aérosols (poussières et brume). Le <b>Bortle</b> est saisi par vous\u00a0: aucune source gratuite de pollution lumineuse en direct n'est lisible depuis une page. La météo vient de la source choisie sous le verdict (Meilleur choix combine les modèles les plus fins pour votre site ; quand les modèles ne s'accordent pas sur les nuages, la nuit est incertaine). Les heures qu'un modèle ne couvre pas sont omises, et les valeurs qu'il ne fournit pas s'affichent « n.d. ». Météo et aérosols\u00a0: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a> ; Soleil et Lune calculés dans la page, à une minute ou deux près.`,
+  nextNights:'Prochaines nuits',nightsNote:'Touchez une nuit pour la voir heure par heure. Heures de nuit noire uniquement.',tabTonight:'Ce soir',tabNights:'Prochaines nuits',
+  lp:b=>`Pollution lumineuse\u00a0: Bortle ${b}`,lpUnset:'Pollution lumineuse\u00a0: touchez pour régler le Bortle',
+  loadFail:'Impossible de charger les prévisions',loadFailSub:m=>`${m}. Vérifiez votre connexion et rechargez, ou essayez une autre source.`,
+  dataSource:'Source\u00a0:',tapChange:'Touchez pour changer.',sourceAria:'Source des prévisions',switching:n=>`Passage à ${n}`,
+  srcBest:'Meilleur choix',srcBestD:'Open-Meteo choisit le modèle le plus fin pour votre site (par défaut)',
+  srcEcmwfD:'Centre européen, le plus fiable pour les jours à venir',srcIconD:'Service météo allemand, très détaillé autour de la Belgique (environ 7 jours)',srcGfsD:'Service météo américain, mondial, mis à jour 4 fois par jour',
+  go:'Favorable',maybe:'Mitigé',no:'Défavorable',noDark:'Pas de vraie nuit noire',
+  bGo:'Bonne nuit pour observer',bMaybe:'Ça vaut peut-être le coup',bNo:'Mauvaise nuit pour observer',
+  nightOfDay:d=>`Nuit du ${d}`,dark:(a,b)=>`nuit noire ${a}–${b}`,darkNever:'jamais complètement noire',best:(a,b)=>`meilleur créneau ${a}–${b}`,
+  selnote:(t,now,v)=>`Les cases montrent les conditions à <b>${t}</b>${now?' (maintenant)':''}\u00a0: ${v}. Touchez la barre horaire pour voir une autre heure.`,
+  now:'Maintenant',na:'n.d.',
+  tCloud:'Nuages',tSeeing:'Seeing',tTransp:'Transparence',tMoon:'Lune',tVis:'Visibilité',tWind:'Vent',tTemp:'Température',tRain:'Pluie',tSun:'Soleil',
+  layers:(l,m,h)=>`bas ${l} · moyens ${m} · hauts ${h}`,layersNA:'couches n.d.',estimate:'estimation',aerosols:x=>`aérosols\u00a0: ${x}`,humidity:x=>`humidité\u00a0: ${x}\u00a0%`,
+  moonUp:'levée',moonDown:'couchée',dewPoint:x=>`point de rosée ${x}\u00a0°C`,sunSub:t=>`coucher · lever ${t}`,
+  upAll:'Levée toute la nuit',downAll:'Couchée toute la nuit',rises:t=>`lever ${t}`,sets:t=>`coucher ${t}`,
+  barTitle:(t,s,c)=>`${t}\u00a0: ${s}\u00a0%, nuages ${c}\u00a0%`,barAria:(t,s)=>`${t}, score ${s}\u00a0%`,
+  chipDew:'Risque de rosée\u00a0: prévoyez une résistance chauffante',chipWind:'Nuit venteuse\u00a0: images instables',chipNaut:'Pas de nuit astronomique complète',
+  tonightDot:'Ce soir · ',darkCap:(a,b)=>`Nuit noire ${a}–${b}`,noFullDark:'Pas de nuit noire complète',moonPct:(p,l)=>`lune ${p}\u00a0%, ${l}`,bestCap:(a,b)=>`Meilleur créneau ${a}–${b}`,
+  th:['Heure','Score','Nuages','Lune','Seeing','Transp.','Vent','Pluie','Temp.','Rosée'],
+  searching:'Recherche…',pick:'Choisissez\u00a0:',noPlaces:'Aucun lieu trouvé. Essayez une ville proche.',searchFail:m=>`Échec de la recherche\u00a0: ${m}`,
+  noGeo:'La localisation n\'est pas disponible dans ce navigateur. Utilisez la recherche.',asking:'Demande de votre position au navigateur…',
+  myLoc:(a,b)=>`Ma position (${a}, ${b})`,geoFail:m=>`Localisation refusée ou indisponible (${m}). Utilisez la recherche.`,
+  badCoords:'La latitude doit être entre −90 et 90, la longitude entre −180 et 180.',
+  special:'Événements particuliers',tagEvents:'Événements',noEventsT:'Aucun événement particulier ce soir.',noEventsN:'Aucun événement particulier les prochaines nuits.',
+  tagMeteors:'Météores',tagMoon:'Lune',tagConj:'Conjonction',tagEcl:'Éclipse',
+  peakTonight:'<b>maximum cette nuit</b>',peakOn:n=>`maximum la nuit du <b>${n}</b>`,pastPeak:d=>`maximum passé (${d})`,peak:d=>`maximum ${d}`,
+  shower:(n,w,z)=>`${n}\u00a0: ${w}, jusqu'à ${z} par heure au maximum`,
+  radiant:(t,a)=>`Radiant au plus haut vers ${t} (${a}°). `,moonLit:p=>`Lune éclairée à ${p}\u00a0%`,washOut:', elle masquera les plus faibles',fewer:' Moins de météores en dehors du maximum.',
+  sep:(a,s,b)=>`${a} à ${s}° de ${b}`,where:(d,h)=>`${d}, à ${h}° de hauteur`,
+  dirs:['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'],
+  closest:(t,w)=>`Au plus près vers ${t}, ${w}`,closestN:(d,t,w)=>`Nuit du ${d}, au plus près vers ${t}, ${w}`,peakAt:t=>`Maximum à ${t}`,peakAtN:(d,t)=>`${d}, maximum à ${t}`,
+  lunar:k=>({penumbral:'Éclipse de Lune par la pénombre',partial:'Éclipse partielle de Lune',total:'Éclipse totale de Lune'})[k]||'Éclipse de Lune',
+  solar:k=>(({partial:'Éclipse partielle de Soleil',annular:'Éclipse annulaire de Soleil',total:'Éclipse totale de Soleil'})[k]||'Éclipse de Soleil')+' (utilisez un vrai filtre solaire)',
+  bodies:{Mercury:'Mercure',Venus:'Vénus',Mars:'Mars',Jupiter:'Jupiter',Saturn:'Saturne',Moon:'La Lune'},
+  showers:{'Quadrantids':'Quadrantides','Lyrids':'Lyrides','Eta Aquariids':'Êta Aquarides','Southern Delta Aquariids':'Delta Aquarides du Sud','Perseids':'Perséides','Draconids':'Draconides','Orionids':'Orionides','Northern Taurids':'Taurides du Nord','Leonids':'Léonides','Geminids':'Géminides','Ursids':'Ursides'}},
+es:{
+  locale:'es-ES',title:'Pronóstico para observar',loading:'Cargando…',
+  targetAria:'¿Qué vas a observar?',deep:'Cielo profundo',planets:'Luna y planetas',red:'Luz roja',langAria:'Idioma',
+  loadingForecast:'Cargando el pronóstico…',
+  lgGo:'✓ Favorable',lgMaybe:'≈ Dudoso',lgNo:'✕ Desfavorable',lgCloud:'Nubes (altura de la barra)',lgMoon:'Luna sobre el horizonte',
+  location:'Ubicación',searchPh:'Busca una ciudad o un lugar de observación',search:'Buscar',useLoc:'Usar mi ubicación',
+  bortleFor:'Bortle de este lugar',bortlePh:'p. ej. 5,6',save:'☆ Guardar este lugar',saved:'★ Guardado',
+  lpmNote:a=>`¿No conoces el Bortle? ${a('Abre este lugar en el mapa de contaminación lumínica')}, toca el punto y escribe arriba el valor Bortle.`,
+  manual:'Introducir coordenadas a mano',latPh:'Latitud, p. ej. 50,55',lonPh:'Longitud, p. ej. 3,30',set:'Aplicar',
+  howTitle:'Cómo se calculan las cifras',
+  how:`La noche va del crepúsculo astronómico al alba (Sol 18° bajo el horizonte). La puntuación de la noche combina la nubosidad (60\u00a0%), la luz de la Luna (20\u00a0%: cuánto tiempo de la noche oscura está una Luna iluminada sobre el horizonte; en el modo «Luna y planetas» ese peso pasa a las nubes), la transparencia (10\u00a0%) y el viento (10\u00a0%). Por encima del 60\u00a0% de nubes de media la puntuación se reduce, hasta llegar al 0\u00a0% con el cielo cubierto. Favorable desde el 70\u00a0%, Dudoso del 45 al 69\u00a0%. Cada hora de la barra horaria recibe el mismo cálculo, solo para esa hora.<br><br>El <b>seeing</b> es una estimación de 1 a 5 (5 = el más estable) a partir del viento de la corriente en chorro a 250 hPa y el viento en superficie. No es un valor medido en segundos de arco. La <b>transparencia</b> (1 a 5) depende de la humedad, la visibilidad y los aerosoles (polvo y calima). El <b>Bortle</b> lo introduces tú: ninguna fuente gratuita de contaminación lumínica en directo se puede leer desde una página. El tiempo viene de la fuente que elijas bajo el veredicto (Mejor opción combina los modelos más precisos para tu lugar; cuando los modelos no coinciden en las nubes, la noche es una apuesta). Las horas que un modelo no cubre se omiten, y los valores que no da aparecen como n/d. Tiempo y aerosoles de <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>; Sol y Luna calculados en la página, con un error de uno o dos minutos.`,
+  nextNights:'Próximas noches',nightsNote:'Toca una noche para verla hora a hora. Solo horas de oscuridad.',tabTonight:'Esta noche',tabNights:'Próximas noches',
+  lp:b=>`Contaminación lumínica: Bortle ${b}`,lpUnset:'Contaminación lumínica: toca para fijar el Bortle',
+  loadFail:'No se pudo cargar el pronóstico',loadFailSub:m=>`${m}. Comprueba tu conexión y recarga, o prueba otra fuente.`,
+  dataSource:'Fuente:',tapChange:'Toca para cambiar.',sourceAria:'Fuente del pronóstico',switching:n=>`Cambiando a ${n}`,
+  srcBest:'Mejor opción',srcBestD:'Open-Meteo elige el modelo más preciso para tu lugar (por defecto)',
+  srcEcmwfD:'Centro europeo, el más fiable para los próximos días',srcIconD:'Servicio meteorológico alemán, muy detallado en torno a Bélgica (unos 7 días)',srcGfsD:'Servicio meteorológico de EE. UU., global, se actualiza 4 veces al día',
+  go:'Favorable',maybe:'Dudoso',no:'Desfavorable',noDark:'Sin oscuridad real',
+  bGo:'Buena noche para observar',bMaybe:'Quizá merezca la pena',bNo:'Mala noche para observar',
+  nightOfDay:d=>`Noche del ${d}`,dark:(a,b)=>`oscuridad ${a}–${b}`,darkNever:'nunca del todo oscura',best:(a,b)=>`mejor franja ${a}–${b}`,
+  selnote:(t,now,v)=>`Las casillas muestran las condiciones a las <b>${t}</b>${now?' (ahora)':''}: ${v}. Toca la barra horaria para ver otra hora.`,
+  now:'Ahora',na:'n/d',
+  tCloud:'Nubosidad',tSeeing:'Seeing',tTransp:'Transparencia',tMoon:'Luna',tVis:'Visibilidad',tWind:'Viento',tTemp:'Temperatura',tRain:'Lluvia',tSun:'Sol',
+  layers:(l,m,h)=>`bajas ${l} · medias ${m} · altas ${h}`,layersNA:'capas n/d',estimate:'estimación',aerosols:x=>`aerosoles: ${x}`,humidity:x=>`humedad: ${x}\u00a0%`,
+  moonUp:'visible',moonDown:'oculta',dewPoint:x=>`punto de rocío ${x}\u00a0°C`,sunSub:t=>`puesta · salida ${t}`,
+  upAll:'Visible toda la noche',downAll:'Oculta toda la noche',rises:t=>`sale ${t}`,sets:t=>`se pone ${t}`,
+  barTitle:(t,s,c)=>`${t}: ${s}\u00a0%, nubes ${c}\u00a0%`,barAria:(t,s)=>`${t}, puntuación ${s}\u00a0%`,
+  chipDew:'Riesgo de rocío: lleva una resistencia calefactora',chipWind:'Noche de viento: imagen inestable',chipNaut:'Sin oscuridad astronómica completa',
+  tonightDot:'Esta noche · ',darkCap:(a,b)=>`Oscuridad ${a}–${b}`,noFullDark:'Sin oscuridad completa',moonPct:(p,l)=>`luna ${p}\u00a0%, ${l}`,bestCap:(a,b)=>`Mejor franja ${a}–${b}`,
+  th:['Hora','Puntos','Nubes','Luna','Seeing','Transp.','Viento','Lluvia','Temp.','Rocío'],
+  searching:'Buscando…',pick:'Elige uno:',noPlaces:'No se encontró ningún lugar. Prueba con una ciudad cercana.',searchFail:m=>`Error en la búsqueda: ${m}`,
+  noGeo:'La ubicación no está disponible en este navegador. Usa la búsqueda.',asking:'Pidiendo tu ubicación al navegador…',
+  myLoc:(a,b)=>`Mi ubicación (${a}, ${b})`,geoFail:m=>`Ubicación denegada o no disponible (${m}). Usa la búsqueda.`,
+  badCoords:'La latitud debe estar entre −90 y 90, y la longitud entre −180 y 180.',
+  special:'Eventos especiales',tagEvents:'Eventos',noEventsT:'No hay eventos especiales esta noche.',noEventsN:'No hay eventos especiales en las próximas noches.',
+  tagMeteors:'Meteoros',tagMoon:'Luna',tagConj:'Conjunción',tagEcl:'Eclipse',
+  peakTonight:'<b>máximo esta noche</b>',peakOn:n=>`máximo la noche del <b>${n}</b>`,pastPeak:d=>`máximo ya pasado (${d})`,peak:d=>`máximo ${d}`,
+  shower:(n,w,z)=>`${n}: ${w}, hasta ${z} por hora en el máximo`,
+  radiant:(t,a)=>`Radiante más alto hacia las ${t} (${a}°). `,moonLit:p=>`Luna iluminada al ${p}\u00a0%`,washOut:', ocultará las más débiles',fewer:' Habrá menos meteoros lejos del máximo.',
+  sep:(a,s,b)=>`${a} a ${s}° de ${b}`,where:(d,h)=>`${d}, a ${h}° de altura`,
+  dirs:['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'],
+  closest:(t,w)=>`Máxima aproximación hacia las ${t}, ${w}`,closestN:(d,t,w)=>`Noche del ${d}, máxima aproximación hacia las ${t}, ${w}`,peakAt:t=>`Máximo a las ${t}`,peakAtN:(d,t)=>`${d}, máximo a las ${t}`,
+  lunar:k=>({penumbral:'Eclipse lunar penumbral',partial:'Eclipse lunar parcial',total:'Eclipse lunar total'})[k]||'Eclipse lunar',
+  solar:k=>(({partial:'Eclipse solar parcial',annular:'Eclipse solar anular',total:'Eclipse solar total'})[k]||'Eclipse solar')+' (usa un filtro solar adecuado)',
+  bodies:{Mercury:'Mercurio',Venus:'Venus',Mars:'Marte',Jupiter:'Júpiter',Saturn:'Saturno',Moon:'La Luna'},
+  showers:{'Quadrantids':'Cuadrántidas','Lyrids':'Líridas','Eta Aquariids':'Eta Acuáridas','Southern Delta Aquariids':'Delta Acuáridas del Sur','Perseids':'Perseidas','Draconids':'Dracónidas','Orionids':'Oriónidas','Northern Taurids':'Táuridas del Norte','Leonids':'Leónidas','Geminids':'Gemínidas','Ursids':'Úrsidas'}}};
+// ===== I18N END =====
+
 if(typeof window==='undefined'){module.exports={sunAlt,moonAlt,moonIllum,nightTimes,phaseName,crossings};}
 else{
 const $=id=>document.getElementById(id);
 const store={get(k){try{return JSON.parse(localStorage.getItem('astro.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('astro.'+k,JSON.stringify(v))}catch{}}};
+// Language: saved choice, else the phone's language if we have it, else English.
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Language: saved choice, else the phone's language if we have it, else English.
+let lang=(()=>{const x=store.get('lang')||(navigator.language||'en').slice(0,2).toLowerCase();return I18N[x]?x:'en'})();
+const L=()=>I18N[lang],nf=(x,d=1)=>new Intl.NumberFormat(L().locale,{minimumFractionDigits:d,maximumFractionDigits:d}).format(x),num=s=>parseFloat(String(s).replace(',','.'));
 // Default: Rumes, Belgium (village centre, approximate), Bortle 5.6 from Denis's own app.
 const DEFAULT={name:'Rumes, Wallonia, Belgium',lat:50.555,lon:3.304,bortle:5.6};
 // Weather model for the forecast. Ids are Open-Meteo's `models=` values; '' = Open-Meteo's own best-match blend.
-const SOURCES=[{id:'',name:'Best match',d:'Open-Meteo picks the sharpest model for your spot (default)'},
-  {id:'ecmwf_ifs025',name:'ECMWF',d:'European centre, most accurate for the coming days'},
-  {id:'icon_seamless',name:'ICON',d:'German weather service, fine detail around Belgium (about 7 days)'},
-  {id:'gfs_seamless',name:'GFS',d:'US weather service, global, updated 4 times a day'}];
+const SOURCES=[{id:'',get name(){return L().srcBest},get d(){return L().srcBestD}},
+  {id:'ecmwf_ifs025',name:'ECMWF',get d(){return L().srcEcmwfD}},
+  {id:'icon_seamless',name:'ICON',get d(){return L().srcIconD}},
+  {id:'gfs_seamless',name:'GFS',get d(){return L().srcGfsD}}];
 let src=SOURCES.find(x=>x.id===store.get('src'))||SOURCES[0],srcOpen=false;
 let loc=store.get('loc')||DEFAULT,favs=store.get('favs')||[],data=null,aq=null,target=store.get('target')||'deep',sel=null,nights=[],open=new Set();
-$('target').value=target;
+$('target').value=target;$('lang').value=lang;$('langcode').textContent=lang.toUpperCase();
+// Fill every fixed label on the page with the current language.
+function applyLang(){const T=L();document.documentElement.lang=lang;document.title=T.title;
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[e.dataset.i]);document.querySelectorAll('[data-ih]').forEach(e=>e.innerHTML=T[e.dataset.ih]);
+  document.querySelectorAll('[data-ip]').forEach(e=>e.placeholder=T[e.dataset.ip]);document.querySelectorAll('[data-ia]').forEach(e=>e.setAttribute('aria-label',T[e.dataset.ia]));
+  $('lpmNote').innerHTML=T.lpmNote(x=>`<a id="lpm" href="https://lightpollutionmap.app/" target="_blank" rel="noopener" style="color:inherit">${x}</a>`)}
+applyLang();
+$('lang').onchange=e=>{lang=e.target.value;$('langcode').textContent=lang.toUpperCase();store.set('lang',lang);applyLang();showLoc();if(data)render();else load()};
 if(store.get('red')){document.documentElement.classList.add('red');$('red').setAttribute('aria-pressed','true')}
 $('red').onclick=()=>{const on=document.documentElement.classList.toggle('red');$('red').setAttribute('aria-pressed',on);store.set('red',on)};
 $('target').onchange=e=>{target=e.target.value;store.set('target',target);if(data)render()};
@@ -497,9 +661,9 @@ function route(){const v=location.hash==='#nights'?'nights':'tonight';$('v-tonig
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
 let fmt;const tfmt=t=>t==null?'—':fmt.time.format(new Date(t));
 function setLoc(l){loc=l;store.set('loc',l);sel=null;load()}
-function showLoc(){$('where').textContent=loc.name;const b=loc.bortle;$('bortle').textContent=b?`Light pollution: Bortle ${b}`:'Light pollution: tap to set Bortle';$('bortleIn').value=b??'';$('lpm').href=`https://lightpollutionmap.app/?lat=${loc.lat}&lng=${loc.lon}&zoom=11`;const isFav=favs.some(f=>f.lat===loc.lat&&f.lon===loc.lon);$('fav').textContent=isFav?'★ Saved':'☆ Save this site';
+function showLoc(){$('where').textContent=loc.name;const b=loc.bortle;$('bortle').textContent=b?L().lp(nf(b,b%1?1:0)):L().lpUnset;$('bortleIn').value=b==null?'':nf(b,b%1?1:0);$('lpm').href=`https://lightpollutionmap.app/?lat=${loc.lat}&lng=${loc.lon}&zoom=11`;const isFav=favs.some(f=>f.lat===loc.lat&&f.lon===loc.lon);$('fav').textContent=isFav?L().saved:L().save;
   $('favs').innerHTML='';favs.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.textContent='★ '+f.name;b.onclick=()=>setLoc(f);$('favs').appendChild(b)})}
-$('bortleIn').onchange=e=>{const v=parseFloat(e.target.value);loc={...loc,bortle:v>=1&&v<=9?v:null};store.set('loc',loc);favs=favs.map(f=>f.lat===loc.lat&&f.lon===loc.lon?loc:f);store.set('favs',favs);showLoc()};
+$('bortleIn').onchange=e=>{const v=num(e.target.value);loc={...loc,bortle:v>=1&&v<=9?v:null};store.set('loc',loc);favs=favs.map(f=>f.lat===loc.lat&&f.lon===loc.lon?loc:f);store.set('favs',favs);showLoc()};
 $('fav').onclick=()=>{const i=favs.findIndex(f=>f.lat===loc.lat&&f.lon===loc.lon);if(i>=0)favs.splice(i,1);else favs.push(loc);store.set('favs',favs);showLoc()};
 async function load(){
   showLoc();$('status').textContent='';
@@ -509,15 +673,15 @@ async function load(){
   fetch(ua).then(r=>r.ok?r.json():null).then(j=>{if(j?.hourly){aq=new Map(j.hourly.time.map((t,i)=>[t*1000,j.hourly.aerosol_optical_depth[i]]));if(data)render()}}).catch(()=>{});
   const want=src.id;
   try{const r=await fetch(u);if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).reason||m}catch{}throw new Error(m)}const j=await r.json();if(want!==src.id)return;data=normalise(j,want);render()}
-  catch(err){if(want!==src.id)return;$('banner').className='banner no';$('banner').innerHTML=`<div><div class="v">Couldn't load the forecast</div><div class="sub">${esc(err.message)}. Check your connection and reload, or try another data source.</div>${srcHtml()}</div>`;wireSrc()}
+  catch(err){if(want!==src.id)return;$('banner').className='banner no';$('banner').innerHTML=`<div><div class="v">${L().loadFail}</div><div class="sub">${L().loadFailSub(esc(err.message))}</div>${srcHtml()}</div>`;wireSrc()}
 }
 // With one model picked, Open-Meteo may suffix variable names (cloud_cover_icon_seamless): strip that so the rest of the page reads plain names.
 function normalise(j,m){if(m&&j.hourly){const suf='_'+m;for(const k of Object.keys(j.hourly))if(k.endsWith(suf)){const b=k.slice(0,-suf.length);if(!(b in j.hourly))j.hourly[b]=j.hourly[k]}}return j}
-function srcHtml(){return `<button type="button" class="srcbtn" id="srcbtn" aria-expanded="${srcOpen}" aria-controls="srcmenu">Data source:&nbsp;<b>${esc(src.name)}</b>.&nbsp;<u>Tap to change.</u></button>
-  <div class="srcmenu" id="srcmenu" role="radiogroup" aria-label="Forecast data source"${srcOpen?'':' hidden'}>${SOURCES.map((x,k)=>`<button type="button" role="radio" aria-checked="${x===src}" data-k="${k}"><span>${esc(x.name)}</span><small>${esc(x.d)}</small></button>`).join('')}</div>`}
+function srcHtml(){return `<button type="button" class="srcbtn" id="srcbtn" aria-expanded="${srcOpen}" aria-controls="srcmenu">${L().dataSource}&nbsp;<b>${esc(src.name)}</b>.&nbsp;<u>${L().tapChange}</u></button>
+  <div class="srcmenu" id="srcmenu" role="radiogroup" aria-label="${L().sourceAria}"${srcOpen?'':' hidden'}>${SOURCES.map((x,k)=>`<button type="button" role="radio" aria-checked="${x===src}" data-k="${k}"><span>${esc(x.name)}</span><small>${esc(x.d)}</small></button>`).join('')}</div>`}
 function wireSrc(){const b=$('srcbtn');if(!b)return;b.onclick=()=>{srcOpen=!srcOpen;b.setAttribute('aria-expanded',srcOpen);$('srcmenu').hidden=!srcOpen};
   $('srcmenu').querySelectorAll('button').forEach(o=>o.onclick=()=>{const x=SOURCES[+o.dataset.k];srcOpen=false;if(x===src){$('srcmenu').hidden=true;b.setAttribute('aria-expanded',false);return}src=x;store.set('src',x.id);sel=null;data=null;
-    $('banner').className='banner';$('banner').innerHTML=`<div><div class="v">Loading forecast…</div><div class="sub">Switching to ${esc(x.name)}</div>${srcHtml()}</div>`;wireSrc();load()})}
+    $('banner').className='banner';$('banner').innerHTML=`<div><div class="v">${L().loadingForecast}</div><div class="sub">${esc(L().switching(x.name))}</div>${srcHtml()}</div>`;wireSrc();load()})}
 const v=(k,i,d)=>data.hourly[k]?.[i]??d;
 function seeing(i){const j=v('wind_speed_250hPa',i,null),w=v('wind_speed_10m',i,0);if(j==null)return null;let s=j<60?5:j<90?4:j<130?3:j<180?2:1;if(w>25)s--;if(w>40)s--;return Math.max(1,s)}
 function transp(t,i){const a=aq?.get(t);if(v('relative_humidity_2m',i,null)==null&&a==null)return null;const h=v('relative_humidity_2m',i,80),vis=v('visibility',i,20000);let s=h<60?5:h<75?4:h<85?3:h<93?2:1;if(vis<10000)s=Math.min(s,vis<4000?1:2);if(a!=null)s=Math.min(s,a<0.1?5:a<0.2?4:a<0.3?3:a<0.5?2:1);return s}
@@ -536,83 +700,87 @@ function analyse(n){const H=data.hourly,il=moonIllum(n.dark?(n.dark[0]+n.dark[1]
   score*=Math.min(1,(100-cloud)/40);if(n.kind==='naut')score*=0.85;
   let best=null,cur=null;for(const h of hrs){if(h.score>=70){cur=cur?{a:cur.a,b:Math.min(h.t+36e5,n.dark[1])}:{a:Math.max(h.t,n.dark[0]),b:Math.min(h.t+36e5,n.dark[1])};if(!best||cur.b-cur.a>best.b-best.a)best={...cur}}else cur=null}
   return{score:Math.round(score),cloud,moonB,wind,best,il,all,hrs}}
-const verdict=s=>s==null?['No real darkness','no']:s>=70?['Go','go']:s>=45?['Maybe','maybe']:['No-go','no'];
+const verdict=s=>s==null?[L().noDark,'no']:s>=70?[L().go,'go']:s>=45?[L().maybe,'maybe']:[L().no,'no'];
 const cls=s=>verdict(s)[1];
-function moonLine(n){const ev=n.moonEvents.filter(x=>x.t>=n.span[0]-36e5&&x.t<=n.span[1]+36e5);if(!ev.length)return n.moonAlt(n.span[0])>0?'Up all night':'Down all night';return ev.map(x=>(x.up?'rises ':'sets ')+tfmt(x.t)).join(', ').replace(/^./,c=>c.toUpperCase())}
+function moonLine(n){const ev=n.moonEvents.filter(x=>x.t>=n.span[0]-36e5&&x.t<=n.span[1]+36e5);if(!ev.length)return n.moonAlt(n.span[0])>0?L().upAll:L().downAll;return ev.map(x=>(x.up?L().rises:L().sets)(tfmt(x.t))).join(', ').replace(/^./,c=>c.toUpperCase())}
 function strip(n,small,withSel){const a=n.a,cells=[],ticks=[];
   a.all.forEach((h,k)=>{const sa=sunAlt(h.t+18e5,loc.lat,loc.lon),sh=Math.max(0,Math.min(1,(-sa-0.833)/17.2)),cc=v('cloud_cover',h.i,null),mUp=n.moonAlt(h.t+18e5)>0;
-    const tag=withSel?'button type="button"':'div';cells.push(`<${tag} class="hr${withSel&&sel===h.t?' sel':''}" data-t="${h.t}" style="background:color-mix(in srgb,var(--dark) ${Math.round(sh*100)}%,var(--dusk))" title="${tfmt(h.t)}: ${h.score}%, cloud ${cc}%" aria-label="${tfmt(h.t)}, score ${h.score}%"><span class="g ${cls(h.score)}"></span>${mUp?`<span class="m" style="opacity:${(0.3+0.7*a.il.fraction).toFixed(2)}"></span>`:''}<span class="c" style="height:${cc??0}%"></span></${withSel?'button':'div'}>`);
+    const tag=withSel?'button type="button"':'div';cells.push(`<${tag} class="hr${withSel&&sel===h.t?' sel':''}" data-t="${h.t}" style="background:color-mix(in srgb,var(--dark) ${Math.round(sh*100)}%,var(--dusk))" title="${L().barTitle(tfmt(h.t),h.score,cc??L().na)}" aria-label="${L().barAria(tfmt(h.t),h.score)}"><span class="g ${cls(h.score)}"></span>${mUp?`<span class="m" style="opacity:${(0.3+0.7*a.il.fraction).toFixed(2)}"></span>`:''}<span class="c" style="height:${cc??0}%"></span></${withSel?'button':'div'}>`);
     ticks.push(`<span>${k%(small?4:3)===0?fmt.hour.format(new Date(h.t)):''}</span>`)});
   return `<div class="strip${small?' sm':''}">${cells.join('')}</div><div class="ticks">${ticks.join('')}</div>`}
 function render(){
   const H=data.hourly,off=data.utc_offset_seconds,tz=data.timezone;
-  const mk=(o)=>{try{return new Intl.DateTimeFormat([], {...o,timeZone:tz})}catch{return new Intl.DateTimeFormat([], o)}};
+  const mk=(o)=>{try{return new Intl.DateTimeFormat(L().locale, {...o,timeZone:tz})}catch{return new Intl.DateTimeFormat(L().locale, o)}};
   fmt={time:mk({hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),hour:mk({hour:'2-digit',hourCycle:'h23'}),day:mk({weekday:'short',day:'numeric',month:'short'})};
   const now=Date.now(),lt=new Date(now+off*1000);nights=[];
   for(let k=-1;k<8&&nights.length<7;k++){const dt=new Date(Date.UTC(lt.getUTCFullYear(),lt.getUTCMonth(),lt.getUTCDate()+k));const n=nightTimes(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate(),off,loc.lat,loc.lon);
     if(n.span[1]<now)continue;n.date=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate(),12)-off*1000;n.a=analyse(n);if(n.a.all.length)nights.push(n)}
   renderTonight(now);renderNights();try{renderSkyTonight();renderSkyNights()}catch(err){console.error(err);$('skyT').innerHTML=$('skyN').innerHTML=''}}
-const dayY=t=>{try{return new Intl.DateTimeFormat([], {weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:data.timezone}).format(new Date(t))}catch{return new Date(t).toDateString()}};
+const dayY=t=>{try{return new Intl.DateTimeFormat(L().locale, {weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:data.timezone}).format(new Date(t))}catch{return new Date(t).toDateString()}};
 const li=(tag,txt,sub)=>`<li><span class="tag">${tag}</span><span>${txt}${sub?`<small>${sub}</small>`:''}</span></li>`;
 function localMD(t){const d=new Date(t+data.utc_offset_seconds*1000);return[d.getUTCMonth()+1,d.getUTCDate()]}
 function peakTime(s,ref){const y=new Date(ref).getUTCFullYear();return [y-1,y,y+1].map(Y=>Date.UTC(Y,s.p[0]-1,s.p[1],12)-data.utc_offset_seconds*1000).sort((a,b)=>Math.abs(a-ref)-Math.abs(b-ref))[0]}
 const peakNight=(s,n)=>{const [m,d]=localMD(n.date),q=new Date(Date.UTC(2001,s.p[0]-1,s.p[1]-1));return m===q.getUTCMonth()+1&&d===q.getUTCDate()};
-const nightOf=n=>{const a=new Date(n.date),b=new Date(n.date+864e5);const f=o=>{try{return new Intl.DateTimeFormat([], {...o,timeZone:data.timezone})}catch{return new Intl.DateTimeFormat([], o)}};return `${f({day:'numeric'}).format(a)}–${f({day:'numeric'}).format(b)} ${f({month:'short'}).format(b)}`};
-const peakTxt=(s,ref)=>{const pk=peakTime(s,ref);return pk<ref-12*36e5?`past its peak (${esc(fmt.day.format(new Date(pk)))})`:`peak ${esc(fmt.day.format(new Date(pk)))}`};
-function showerLine(s,n,isPeakNight){const rb=radiantBest(s,n,loc.lat,loc.lon),il=moonIllum(rb?rb.t:n.span[0]);const pk=peakTime(s,n.date);
-  const when=isPeakNight?'<b>peak tonight</b>':peakTxt(s,n.date);
-  return li('Meteors',`${s.n}: ${when}, up to ${s.z} per hour at the peak`,`${rb&&rb.alt>0?`Radiant highest around ${tfmt(rb.t)} (${Math.round(rb.alt)}°). `:''}Moon ${Math.round(il.fraction*100)}% lit${il.fraction>.5?', it will wash out the fainter ones':''}.${isPeakNight?'':' Expect fewer meteors away from the peak.'}`)}
+const nightOf=n=>{const a=new Date(n.date),b=new Date(n.date+864e5);const f=o=>{try{return new Intl.DateTimeFormat(L().locale, {...o,timeZone:data.timezone})}catch{return new Intl.DateTimeFormat(L().locale, o)}};return `${f({day:'numeric'}).format(a)}–${f({day:'numeric'}).format(b)} ${f({month:'short'}).format(b)}`};
+const peakTxt=(s,ref)=>{const pk=peakTime(s,ref),d=esc(fmt.day.format(new Date(pk)));return pk<ref-12*36e5?L().pastPeak(d):L().peak(d)};
+// translated names and event lines
+const body=b=>L().bodies[b]||b,shName=s=>L().showers[s.n]||s.n;
+const evText=e=>L().sep(body(e.a),nf(e.sep),body(e.b)),evWhere=e=>L().where(L().dirs[e.dir],e.alt),eclText=e=>L()[e.body](e.kind);
+function showerLine(s,n,isPeakNight,peakNightLabel){const T=L();const rb=radiantBest(s,n,loc.lat,loc.lon),il=moonIllum(rb?rb.t:n.span[0]);const pk=peakTime(s,n.date);
+  const when=peakNightLabel?T.peakOn(esc(peakNightLabel)):isPeakNight?T.peakTonight:peakTxt(s,n.date);
+  return li(T.tagMeteors,T.shower(shName(s),when,s.z),`${rb&&rb.alt>0?T.radiant(tfmt(rb.t),Math.round(rb.alt)):''}${T.moonLit(Math.round(il.fraction*100))}${il.fraction>.5?T.washOut:''}.${isPeakNight?'':T.fewer}`)}
+const tag=k=>({Moon:L().tagMoon,Conjunction:L().tagConj})[k]||k;
 function renderSkyTonight(){const n=nights[0],items=[];const [m,d]=localMD(n.date);
   SHOWERS.filter(s=>peakNight(s,n)).forEach(s=>items.push(showerLine(s,n,true)));
-  nightEvents(n,loc.lat,loc.lon).forEach(e=>items.push(li(e.kind,e.text,`Closest around ${tfmt(e.t)}, ${e.where}`)));
-  eclipsesBetween(n.span[0],n.span[1],loc.lat,loc.lon).forEach(e=>items.push(li('Eclipse',e.text,`Peak ${tfmt(e.t)}`)));
-    $('skyT').innerHTML=`<h2>Special events</h2><ul class="sky">${items.join('')||'<li><span class="tag">Events</span><span>No special events tonight.</span></li>'}</ul>`}
+  nightEvents(n,loc.lat,loc.lon).forEach(e=>items.push(li(tag(e.kind),evText(e),L().closest(tfmt(e.t),evWhere(e)))));
+  eclipsesBetween(n.span[0],n.span[1],loc.lat,loc.lon).forEach(e=>items.push(li(L().tagEcl,eclText(e),L().peakAt(tfmt(e.t)))));
+    $('skyT').innerHTML=`<h2>${L().special}</h2><ul class="sky">${items.join('')||`<li><span class="tag">${L().tagEvents}</span><span>${L().noEventsT}</span></li>`}</ul>`}
 function renderSkyNights(){const items=[],seen=new Map(),ecl=[];const f=nights[0],l=nights[nights.length-1];
-  const shown=new Set();nights.forEach(n=>{const [m,d]=localMD(n.date);SHOWERS.forEach(s=>{if(peakNight(s,n)&&!shown.has(s.n)){shown.add(s.n);items.push(showerLine(s,n,true).replace('<b>peak tonight</b>','peak on the night of <b>'+esc(nightOf(n))+'</b>'))}})});
+  const shown=new Set();nights.forEach(n=>{const [m,d]=localMD(n.date);SHOWERS.forEach(s=>{if(peakNight(s,n)&&!shown.has(s.n)){shown.add(s.n);items.push(showerLine(s,n,true,nightOf(n)))}})});
   nights.forEach(n=>nightEvents(n,loc.lat,loc.lon).forEach(e=>{const o=seen.get(e.key);if(!o||e.sep<o.sep)seen.set(e.key,e)}));
-  [...seen.values()].sort((a,b)=>a.t-b.t).forEach(e=>items.push(li(e.kind,e.text,`${esc(fmt.day.format(new Date(e.t-12*36e5)))} night, closest around ${tfmt(e.t)}, ${e.where}`)));
-  eclipsesBetween(f.span[0],l.span[1],loc.lat,loc.lon).forEach(e=>items.push(li('Eclipse',e.text,`${esc(dayY(e.t))}, peak ${tfmt(e.t)}`)));
-  $('skyN').innerHTML=`<h2>Special events</h2><ul class="sky">${items.join('')||'<li><span class="tag">Events</span><span>No special events in the next nights.</span></li>'}</ul>`}
+  [...seen.values()].sort((a,b)=>a.t-b.t).forEach(e=>items.push(li(tag(e.kind),evText(e),L().closestN(esc(fmt.day.format(new Date(e.t-12*36e5))),tfmt(e.t),evWhere(e)))));
+  eclipsesBetween(f.span[0],l.span[1],loc.lat,loc.lon).forEach(e=>items.push(li(L().tagEcl,eclText(e),L().peakAtN(esc(dayY(e.t)),tfmt(e.t)))));
+  $('skyN').innerHTML=`<h2>${L().special}</h2><ul class="sky">${items.join('')||`<li><span class="tag">${L().tagEvents}</span><span>${L().noEventsN}</span></li>`}</ul>`}
 
 function renderTonight(now){const n=nights[0],a=n.a,[vt,vc]=verdict(a.score);
   const nowH=a.all.find(h=>now>=h.t&&now<h.t+36e5);if(sel==null||!a.all.some(h=>h.t===sel))sel=(nowH||a.hrs[0]||a.all[0]).t;
   const h=a.all.find(x=>x.t===sel),i=h.i,ht=verdict(h.score);
   $('banner').className='banner '+vc;
-  $('banner').innerHTML=`<div><div class="v ${vc}">${a.score==null?vt:vc==='go'?'Good to stargaze':vc==='maybe'?'Maybe worth a look':'Not good to stargaze'}</div><div class="sub">${esc(fmt.day.format(new Date(n.date)))} night · dark ${n.dark?tfmt(n.dark[0])+'–'+tfmt(n.dark[1]):'never fully'}${a.best?` · best ${tfmt(a.best.a)}–${tfmt(a.best.b)}`:''}</div>${srcHtml()}</div><div class="big ${vc}">${a.score??'—'}${a.score!=null?'%':''}</div>`;wireSrc();
-  $('selnote').innerHTML=`Tiles show conditions at <b>${tfmt(sel)}</b>${nowH&&nowH.t===sel?' (now)':''}: <span class="${ht[1]}">${ht[0]}, ${h.score}%</span>. Tap the time bar to see another hour.`;
+  $('banner').innerHTML=`<div><div class="v ${vc}">${a.score==null?vt:vc==='go'?L().bGo:vc==='maybe'?L().bMaybe:L().bNo}</div><div class="sub">${esc(L().nightOfDay(fmt.day.format(new Date(n.date))))} · ${n.dark?L().dark(tfmt(n.dark[0]),tfmt(n.dark[1])):L().darkNever}${a.best?' · '+L().best(tfmt(a.best.a),tfmt(a.best.b)):''}</div>${srcHtml()}</div><div class="big ${vc}">${a.score??'—'}${a.score!=null?'%':''}</div>`;wireSrc();
+  $('selnote').innerHTML=L().selnote(tfmt(sel),nowH&&nowH.t===sel,`<span class="${ht[1]}">${ht[0]}, ${h.score}%</span>`);
   const cc=v('cloud_cover',i,null),see=seeing(i),tr=transp(sel,i),vis=v('visibility',i,null),w=v('wind_speed_10m',i,null),t=v('temperature_2m',i,null),dp=v('dew_point_2m',i,null),pp=v('precipitation_probability',i,null),mUp=n.moonAlt(sel+18e5)>0;
   const q=(x,g,m)=>x==null?'':x>=g?'go':x>=m?'maybe':'no';
-  const NA='n/a';const tiles=[
-    ['Cloud cover',cc==null?NA:cc+'%',v('cloud_cover_low',i,null)==null?'layers n/a':`low ${v('cloud_cover_low',i,'?')} · mid ${v('cloud_cover_mid',i,'?')} · high ${v('cloud_cover_high',i,'?')}`,q(cc==null?null:100-cc,70,40)],
-    ['Seeing',see==null?NA:see+'/5','estimate',q(see,4,3)],
-    ['Transparency',tr==null?'n/a':tr+'/5',aq?.get(sel)!=null?'aerosols: '+aq.get(sel).toFixed(2):'humidity: '+v('relative_humidity_2m',i,'?')+'%',q(tr,4,3)],
-    ['Moon',`${Math.round(a.il.fraction*100)}%`,`${mUp?'up':'down'} · ${moonLine(n)}`,target==='planets'?'go':(!mUp||a.il.fraction<.25)?'go':a.il.fraction<.6?'maybe':'no',moonSvg(a.il.fraction,a.il.phase,loc.lat,30)],
-    ['Visibility',vis==null?NA:Math.round(vis/1000)+' km','',q(vis,10000,5000)],
-    ['Wind',w==null?NA:Math.round(w)+' km/h','',q(w==null?null:-w,-15,-25)],
-    ['Temperature',t==null?NA:Math.round(t)+'°C',dp==null?'':`dew point ${Math.round(dp)}°C`,t!=null&&dp!=null&&t-dp<=2?'maybe':''],
-    ['Rain chance',pp==null?NA:pp+'%','',q(pp==null?null:-pp,-20,-50)],
-    ['Sun',`${tfmt(n.sunset)}`,`sets · rises ${tfmt(n.sunrise)}`,'']];
+  const T=L(),NA=T.na;const tiles=[
+    [T.tCloud,cc==null?NA:cc+'%',v('cloud_cover_low',i,null)==null?T.layersNA:T.layers(v('cloud_cover_low',i,'?'),v('cloud_cover_mid',i,'?'),v('cloud_cover_high',i,'?')),q(cc==null?null:100-cc,70,40)],
+    [T.tSeeing,see==null?NA:see+'/5',T.estimate,q(see,4,3)],
+    [T.tTransp,tr==null?NA:tr+'/5',aq?.get(sel)!=null?T.aerosols(nf(aq.get(sel),2)):T.humidity(v('relative_humidity_2m',i,'?')),q(tr,4,3)],
+    [T.tMoon,`${Math.round(a.il.fraction*100)}%`,`${mUp?T.moonUp:T.moonDown} · ${moonLine(n)}`,target==='planets'?'go':(!mUp||a.il.fraction<.25)?'go':a.il.fraction<.6?'maybe':'no',moonSvg(a.il.fraction,a.il.phase,loc.lat,30)],
+    [T.tVis,vis==null?NA:Math.round(vis/1000)+' km','',q(vis,10000,5000)],
+    [T.tWind,w==null?NA:Math.round(w)+' km/h','',q(w==null?null:-w,-15,-25)],
+    [T.tTemp,t==null?NA:Math.round(t)+'°C',dp==null?'':T.dewPoint(Math.round(dp)),t!=null&&dp!=null&&t-dp<=2?'maybe':''],
+    [T.tRain,pp==null?NA:pp+'%','',q(pp==null?null:-pp,-20,-50)],
+    [T.tSun,`${tfmt(n.sunset)}`,T.sunSub(tfmt(n.sunrise)),'']];
   $('tiles').innerHTML=tiles.map(([k,val,s,c,ic])=>`<div class="tile ${c}"><b>${k}</b><i class="gl" aria-hidden="true">${c==='go'?'✓':c==='maybe'?'≈':c==='no'?'✕':'&nbsp;'}</i><div class="val">${ic||''}${ic?' ':''}${val}</div><small>${esc(s)}</small></div>`).join('');
   const span=a.all[a.all.length-1].t+36e5-a.all[0].t,nowPct=(now-a.all[0].t)/span*100;
-  $('bar').innerHTML=(nowPct>=0&&nowPct<=100?`<div class="now" style="left:${nowPct}%"><span>Now</span></div>`:'')+strip(n,false,true);
+  $('bar').innerHTML=(nowPct>=0&&nowPct<=100?`<div class="now" style="left:${nowPct}%"><span>${L().now}</span></div>`:'')+strip(n,false,true);
   $('bar').querySelectorAll('.hr').forEach(b=>b.onclick=()=>{sel=+b.dataset.t;renderTonight(Date.now())});
-  const chips=[];if(t!=null&&dp!=null&&t-dp<=2)chips.push('Dew risk: bring a dew heater');if(a.wind>25)chips.push('Windy night: shaky views');if(n.kind==='naut')chips.push('No full astronomical darkness');
+  const chips=[];if(t!=null&&dp!=null&&t-dp<=2)chips.push(T.chipDew);if(a.wind>25)chips.push(T.chipWind);if(n.kind==='naut')chips.push(T.chipNaut);
   $('chips').innerHTML=chips.map(c=>`<span class="chip">${c}</span>`).join('')}
-const rn=(x,u='')=>x==null?'n/a':Math.round(x)+u;
-function renderNights(){
+const rn=(x,u='')=>x==null?L().na:Math.round(x)+u;
+function renderNights(){const T=L();
   $('nightList').innerHTML=nights.map((n,k)=>{const a=n.a,[vt,vc]=verdict(a.score);const isOpen=open.has(n.date);
-    const rows=a.hrs.map(h=>{const i=h.i,cc=v('cloud_cover',i,null);return `<tr><td>${tfmt(h.t)}</td><td class="${cls(h.score)}">${h.score}%</td><td class="${cc==null?'':cc<=30?'go':cc<=60?'maybe':'no'}">${cc??'—'}%</td><td>${n.moonAlt(h.t+18e5)>0?Math.round(a.il.fraction*100)+'%':'–'}</td><td>${seeing(i)??'n/a'}</td><td>${transp(h.t,i)??'n/a'}</td><td>${rn(v('wind_speed_10m',i,null))}</td><td>${rn(v('precipitation_probability',i,null),'%')}</td><td>${rn(v('temperature_2m',i,null),'°')}</td><td>${rn(v('dew_point_2m',i,null),'°')}</td></tr>`}).join('');
-    return `<div class="night"><button type="button" aria-expanded="${isOpen}" data-d="${n.date}"><div class="d">${k===0?'Tonight · ':''}${esc(fmt.day.format(new Date(n.date)))}<small>${n.dark?'Dark '+tfmt(n.dark[0])+'–'+tfmt(n.dark[1]):'No full darkness'} · moon ${Math.round(a.il.fraction*100)}%, ${moonLine(n).toLowerCase()}${a.best?'<br>Best '+tfmt(a.best.a)+'–'+tfmt(a.best.b):''}</small></div>${moonSvg(a.il.fraction,a.il.phase,loc.lat,40)}<div class="s ${vc}">${a.score??'—'}${a.score!=null?'%':''}<small>${vt}</small></div></button>
-    <div class="body">${strip(n,true,false)}${isOpen?`<div class="scroll"><table><thead><tr><th>Time</th><th>Score</th><th>Cloud</th><th>Moon</th><th>Seeing</th><th>Transp.</th><th>Wind</th><th>Rain</th><th>Temp</th><th>Dew</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}</div></div>`}).join('');
+    const rows=a.hrs.map(h=>{const i=h.i,cc=v('cloud_cover',i,null);return `<tr><td>${tfmt(h.t)}</td><td class="${cls(h.score)}">${h.score}%</td><td class="${cc==null?'':cc<=30?'go':cc<=60?'maybe':'no'}">${cc??'—'}%</td><td>${n.moonAlt(h.t+18e5)>0?Math.round(a.il.fraction*100)+'%':'–'}</td><td>${seeing(i)??L().na}</td><td>${transp(h.t,i)??L().na}</td><td>${rn(v('wind_speed_10m',i,null))}</td><td>${rn(v('precipitation_probability',i,null),'%')}</td><td>${rn(v('temperature_2m',i,null),'°')}</td><td>${rn(v('dew_point_2m',i,null),'°')}</td></tr>`}).join('');
+    return `<div class="night"><button type="button" aria-expanded="${isOpen}" data-d="${n.date}"><div class="d">${k===0?T.tonightDot:''}${esc(fmt.day.format(new Date(n.date)))}<small>${n.dark?T.darkCap(tfmt(n.dark[0]),tfmt(n.dark[1])):T.noFullDark} · ${T.moonPct(Math.round(a.il.fraction*100),moonLine(n).toLowerCase())}${a.best?'<br>'+T.bestCap(tfmt(a.best.a),tfmt(a.best.b)):''}</small></div>${moonSvg(a.il.fraction,a.il.phase,loc.lat,40)}<div class="s ${vc}">${a.score??'—'}${a.score!=null?'%':''}<small>${vt}</small></div></button>
+    <div class="body">${strip(n,true,false)}${isOpen?`<div class="scroll"><table><thead><tr>${T.th.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:''}</div></div>`}).join('');
   $('nightList').querySelectorAll('.night>button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;open.has(d)?open.delete(d):open.add(d);renderNights()})}
-$('search').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('status').textContent='Searching…';$('results').innerHTML='';
-  try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&name='+encodeURIComponent(q));const j=await r.json();const list=j.results||[];
-    $('status').textContent=list.length?'Pick one:':'No places found. Try a nearby town.';
+$('search').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('status').textContent=L().searching;$('results').innerHTML='';
+  try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language='+lang+'&name='+encodeURIComponent(q));const j=await r.json();const list=j.results||[];
+    $('status').textContent=list.length?L().pick:L().noPlaces;
     list.forEach(p=>{const b=document.createElement('button');b.type='button';const nm=[p.name,p.admin1,p.country].filter(Boolean).join(', ');b.textContent=nm;b.onclick=()=>{$('results').innerHTML='';$('status').textContent='';setLoc({name:nm,lat:p.latitude,lon:p.longitude,bortle:null})};$('results').appendChild(b)})}
-  catch(err){$('status').textContent='Search failed: '+err.message}};
-$('geo').onclick=()=>{if(!navigator.geolocation){$('status').textContent='Location is not available in this browser. Search instead.';return}$('status').textContent='Asking your browser for your location…';
-  navigator.geolocation.getCurrentPosition(p=>{$('status').textContent='';setLoc({name:`My location (${p.coords.latitude.toFixed(2)}, ${p.coords.longitude.toFixed(2)})`,lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),bortle:null})},err=>{$('status').textContent='Location refused or unavailable ('+err.message+'). Search instead.'},{timeout:10000})};
-$('manual').onsubmit=e=>{e.preventDefault();const la=parseFloat($('lat').value),lo=parseFloat($('lon').value);if(!(Math.abs(la)<=90&&Math.abs(lo)<=180)){$('status').textContent='Latitude must be −90 to 90 and longitude −180 to 180.';return}setLoc({name:`${la.toFixed(3)}, ${lo.toFixed(3)}`,lat:la,lon:lo,bortle:null})};
+  catch(err){$('status').textContent=L().searchFail(err.message)}};
+$('geo').onclick=()=>{if(!navigator.geolocation){$('status').textContent=L().noGeo;return}$('status').textContent=L().asking;
+  navigator.geolocation.getCurrentPosition(p=>{$('status').textContent='';setLoc({name:L().myLoc(p.coords.latitude.toFixed(2),p.coords.longitude.toFixed(2)),lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),bortle:null})},err=>{$('status').textContent=L().geoFail(err.message)},{timeout:10000})};
+$('manual').onsubmit=e=>{e.preventDefault();const la=num($('lat').value),lo=num($('lon').value);if(!(Math.abs(la)<=90&&Math.abs(lo)<=180)){$('status').textContent=L().badCoords;return}setLoc({name:`${la.toFixed(3)}, ${lo.toFixed(3)}`,lat:la,lon:lo,bortle:null})};
 setInterval(()=>{if(data&&!document.hidden)render()},10*6e4);
 load();
 }
